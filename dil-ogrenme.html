@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinguaMaster - Offline Dil Öğrenme</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background: var(--surface-light);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 30px;
+            max-width: 1200px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 2px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .lang-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .lang-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .card-subtitle {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--primary-dark);
+            color: white;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--surface-light);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Flashcard */
+        .flashcard-container {
+            perspective: 1000px;
+            max-width: 500px;
+            margin: 40px auto;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .flashcard-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            border-color: var(--primary);
+        }
+
+        .flashcard-word {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .flashcard-phonetic {
+            color: var(--text-muted);
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .flashcard-meaning {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .flashcard-example {
+            margin-top: 20px;
+            font-style: italic;
+            text-align: center;
+            opacity: 0.9;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--surface-light);
+            color: var(--text);
+        }
+
+        /* Grammar Section */
+        .grammar-section {
+            margin-bottom: 30px;
+        }
+
+        .grammar-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .grammar-content {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .grammar-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .grammar-table th,
+        .grammar-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .grammar-table th {
+            color: var(--primary);
+            font-weight: 700;
+            background: var(--surface-light);
+        }
+
+        .grammar-table tr:hover {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        /* Writing Practice */
+        .writing-area {
+            width: 100%;
+            min-height: 150px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            color: var(--text);
+            font-size: 16px;
+            resize: vertical;
+            margin-top: 16px;
+        }
+
+        .writing-area:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .quiz-option {
+            padding: 16px;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--success);
+            background: rgba(34, 197, 94, 0.2);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Speech Section */
+        .speech-box {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            border: 2px solid var(--border);
+            margin: 30px 0;
+        }
+
+        .mic-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+        }
+
+        .mic-button.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+        }
+
+        .target-word {
+            font-size: 48px;
+            font-weight: 800;
+            margin: 20px 0;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Listening */
+        .audio-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .speed-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .speed-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Stats */
+        .stat-number {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 101;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 80px 20px 20px;
+            }
+            .menu-toggle {
+                display: block;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+
+        .diff-a1 { background: #22c55e; color: white; }
+        .diff-a2 { background: #84cc16; color: white; }
+        .diff-b1 { background: #eab308; color: black; }
+        .diff-b2 { background: #f97316; color: white; }
+        .diff-c1 { background: #ef4444; color: white; }
+        .diff-c2 { background: #7c3aed; color: white; }
+
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .category-tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .category-tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .info-box {
+            background: rgba(99, 102, 241, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            border-radius: 0 12px 12px 0;
+            margin: 16px 0;
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 4px solid var(--warning);
+            padding: 16px;
+            border-radius: 0 12px 12px 0;
+            margin: 16px 0;
+        }
+    </style>
+</head>
+<body>
+
+<button class="menu-toggle" onclick="toggleMenu()">☰</button>
+
+<div class="app-container">
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">🌍 LinguaMaster</div>
+        <nav>
+            <div class="nav-item active" onclick="showPage('dashboard')">
+                <span class="nav-icon">📊</span> Genel Bakış
+            </div>
+            <div class="nav-item" onclick="showPage('vocabulary')">
+                <span class="nav-icon">📝</span> Kelimeler
+            </div>
+            <div class="nav-item" onclick="showPage('grammar')">
+                <span class="nav-icon">📐</span> Dil Yapısı
+            </div>
+            <div class="nav-item" onclick="showPage('listening')">
+                <span class="nav-icon">🎧</span> Dinleme
+            </div>
+            <div class="nav-item" onclick="showPage('speaking')">
+                <span class="nav-icon">🎤</span> Konuşma
+            </div>
+            <div class="nav-item" onclick="showPage('writing')">
+                <span class="nav-icon">✍️</span> Yazma
+            </div>
+        </nav>
+        
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border);">
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Günlük Hedef</div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;">
+                <span>İlerleme</span>
+                <span id="daily-progress-text">0/20</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="daily-progress" style="width: 0%"></div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page fade-in">
+            <div class="header">
+                <h1 class="page-title">Genel Bakış</h1>
+                <div class="language-selector" id="lang-selector">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Öğrenilen Kelime</div>
+                            <div class="card-subtitle">Toplam hazineniz</div>
+                        </div>
+                        <span class="badge" id="total-words">0</span>
+                    </div>
+                    <div class="stat-number" id="learned-words">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="word-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Konuşma Pratiği</div>
+                            <div class="card-subtitle">Bugünkü denemeler</div>
+                        </div>
+                        <span class="badge">Bugün</span>
+                    </div>
+                    <div class="stat-number" id="speaking-count">0</div>
+                    <div class="stat-label">Doğru telaffuz</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Yazma Skoru</div>
+                            <div class="card-subtitle">Ortalama başarı</div>
+                        </div>
+                        <span class="badge" id="writing-grade">-%</span>
+                    </div>
+                    <div class="stat-number" id="writing-score">0%</div>
+                    <div class="stat-label">Son 10 alıştırma</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Dinleme</div>
+                            <div class="card-subtitle">Tamamlanan metinler</div>
+                        </div>
+                        <span class="badge">Aktif</span>
+                    </div>
+                    <div class="stat-number" id="listening-count">0</div>
+                    <div class="stat-label">Dakika</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-title" style="margin-bottom: 16px;">🎯 Hızlı Başlangıç</div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <button class="btn btn-primary" onclick="showPage('vocabulary')">
+                        📝 Kelime Öğren
+                    </button>
+                    <button class="btn btn-secondary" onclick="showPage('speaking')">
+                        🎤 Konuşma Pratiği
+                    </button>
+                    <button class="btn btn-secondary" onclick="showPage('listening')">
+                        🎧 Dinleme Yap
+                    </button>
+                    <button class="btn btn-secondary" onclick="showPage('writing')">
+                        ✍️ Yazma Alıştırması
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VOCABULARY -->
+        <div id="page-vocabulary" class="page hidden">
+            <div class="header">
+                <h1 class="page-title">Kelime Öğrenme</h1>
+                <div class="language-selector" id="lang-selector-vocab"></div>
+            </div>
+
+            <div class="category-tabs" id="category-tabs">
+                <div class="category-tab active" onclick="setCategory('all')">Tümü</div>
+                <div class="category-tab" onclick="setCategory('greetings')">Selamlaşma</div>
+                <div class="category-tab" onclick="setCategory('numbers')">Sayılar</div>
+                <div class="category-tab" onclick="setCategory('family')">Aile</div>
+                <div class="category-tab" onclick="setCategory('food')">Yiyecek</div>
+                <div class="category-tab" onclick="setCategory('travel')">Seyahat</div>
+                <div class="category-tab" onclick="setCategory('emotions')">Duygular</div>
+                <div class="category-tab" onclick="setCategory('colors')">Renkler</div>
+            </div>
+
+            <div class="flashcard-container">
+                <div class="flashcard" id="flashcard" onclick="flipCard()">
+                    <div class="flashcard-face flashcard-front">
+                        <div class="flashcard-word" id="card-word">Merhaba</div>
+                        <div class="flashcard-phonetic" id="card-phonetic">/mer-ha-ba/</div>
+                        <div style="color: var(--text-muted); font-size: 14px;">Çevirmek için tıklayın</div>
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        <div class="flashcard-meaning" id="card-meaning">Hello</div>
+                        <div class="flashcard-example" id="card-example">"Merhaba, nasılsın?"</div>
+                        <button class="btn btn-secondary" style="margin-top: 20px;" onclick="event.stopPropagation(); speakWord()">
+                            🔊 Dinle
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-danger" onclick="markDifficult()">❌ Zor</button>
+                <button class="btn btn-secondary" onclick="prevCard()">◀ Önceki</button>
+                <button class="btn btn-primary" onclick="nextCard()">Sonraki ▶</button>
+                <button class="btn btn-success" onclick="markLearned()">✅ Öğrendim</button>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px; color: var(--text-muted);">
+                <span id="card-counter">1 / 20</span>
+            </div>
+        </div>
+
+        <!-- GRAMMAR -->
+        <div id="page-grammar" class="page hidden">
+            <div class="header">
+                <h1 class="page-title">Dil Yapısı & Gramer</h1>
+                <div class="language-selector" id="lang-selector-grammar"></div>
+            </div>
+
+            <div id="grammar-content">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </div>
+
+        <!-- LISTENING -->
+        <div id="page-listening" class="page hidden">
+            <div class="header">
+                <h1 class="page-title">Dinleme Pratiği</h1>
+                <div class="language-selector" id="lang-selector-listening"></div>
+            </div>
+
+            <div class="speech-box">
+                <div style="font-size: 18px; color: var(--text-muted); margin-bottom: 20px;">Dinleyeceğiniz Metin</div>
+                <div id="listen-text" style="font-size: 24px; line-height: 1.6; margin-bottom: 30px;">
+                    Metin yükleniyor...
+                </div>
+                
+                <div class="audio-controls">
+                    <button class="btn btn-primary" onclick="speakText()">▶ Oynat</button>
+                    <button class="btn btn-secondary" onclick="pauseText()">⏸ Durdur</button>
+                    <button class="btn btn-secondary" onclick="nextText()">⏭ Sonraki Metin</button>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <span style="color: var(--text-muted); margin-right: 10px;">Hız:</span>
+                    <button class="speed-btn active" onclick="setSpeed(0.7)">0.7x</button>
+                    <button class="speed-btn" onclick="setSpeed(1)">1x</button>
+                    <button class="speed-btn" onclick="setSpeed(1.3)">1.3x</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom: 16px;">📝 Anladıklarınızı Yazın</div>
+                <textarea class="writing-area" id="listen-answer" placeholder="Dinlediğiniz metni buraya yazın..."></textarea>
+                <div class="controls" style="justify-content: flex-start; margin-top: 16px;">
+                    <button class="btn btn-primary" onclick="checkListening()">Kontrol Et</button>
+                    <button class="btn btn-secondary" onclick="showListenText()">Metni Göster</button>
+                </div>
+                <div id="listen-result" style="margin-top: 16px;"></div>
+            </div>
+        </div>
+
+        <!-- SPEAKING -->
+        <div id="page-speaking" class="page hidden">
+            <div class="header">
+                <h1 class="page-title">Konuşma Pratiği</h1>
+                <div class="language-selector" id="lang-selector-speaking"></div>
+            </div>
+
+            <div class="speech-box">
+                <div style="font-size: 18px; color: var(--text-muted); margin-bottom: 10px;">Telaffuz Etmeniz Gereken Kelime</div>
+                <div class="target-word" id="speak-target">Hello</div>
+                <div style="font-size: 20px; color: var(--text-muted); margin-bottom: 20px;" id="speak-translation">Merhaba</div>
+                
+                <button class="mic-button" id="mic-btn" onclick="toggleRecording()">🎤</button>
+                
+                <div id="speech-result" style="font-size: 18px; margin-top: 20px; min-height: 30px;"></div>
+                <div id="speech-confidence" style="color: var(--text-muted); margin-top: 10px;"></div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-secondary" onclick="prevSpeak()">◀ Önceki</button>
+                <button class="btn btn-primary" onclick="nextSpeak()">Sonraki ▶</button>
+                <button class="btn btn-success" onclick="markSpeakLearned()">✅ Öğrendim</button>
+            </div>
+
+            <div class="info-box" style="margin-top: 30px;">
+                <strong>💡 İpucu:</strong> Mikrofon butonuna tıklayın ve hedef kelimeyi söyleyin. Tarayıcınızın mikrofon izni vermesi gerekebilir. 
+                <span id="browser-support" style="color: var(--warning); display: block; margin-top: 8px;"></span>
+            </div>
+        </div>
+
+        <!-- WRITING -->
+        <div id="page-writing" class="page hidden">
+            <div class="header">
+                <h1 class="page-title">Yazma Pratiği</h1>
+                <div class="language-selector" id="lang-selector-writing"></div>
+            </div>
+
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div>
+                        <div class="card-title">Çeviri Alıştırması</div>
+                        <div class="card-subtitle">Türkçe cümleyi hedef dile çevirin</div>
+                    </div>
+                    <span class="difficulty-badge diff-a1" id="write-diff">A1</span>
+                </div>
+
+                <div class="info-box">
+                    <strong>Türkçe:</strong> <span id="write-turkish">Bugün hava çok güzel.</span>
+                </div>
+
+                <div style="margin-top: 16px;">
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-muted);">Çeviriniz:</label>
+                    <textarea class="writing-area" id="write-answer" placeholder="Çevirinizi buraya yazın..."></textarea>
+                </div>
+
+                <div class="controls" style="justify-content: flex-start; margin-top: 16px;">
+                    <button class="btn btn-primary" onclick="checkWriting()">Kontrol Et</button>
+                    <button class="btn btn-secondary" onclick="showHint()">💡 İpucu</button>
+                    <button class="btn btn-secondary" onclick="nextWriting()">Sonraki ▶</button>
+                </div>
+
+                <div id="write-result" style="margin-top: 20px;"></div>
+                <div id="write-hint" style="margin-top: 10px; color: var(--warning); display: none;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom: 16px;">🎯 Boşluk Doldurma</div>
+                <div id="fill-question" style="font-size: 20px; margin-bottom: 20px; line-height: 2;">
+                    The cat _____ on the mat.
+                </div>
+                <div id="fill-options" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                    <!-- JS ile doldurulacak -->
+                </div>
+                <div id="fill-result" style="margin-top: 16px;"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+// ==================== DATA ====================
+const languages = {
+    en: { name: 'İngilizce', code: 'en-US', flag: '🇬🇧', tts: 'en-US' },
+    de: { name: 'Almanca', code: 'de-DE', flag: '🇩🇪', tts: 'de-DE' },
+    fr: { name: 'Fransızca', code: 'fr-FR', flag: '🇫🇷', tts: 'fr-FR' },
+    es: { name: 'İspanyolca', code: 'es-ES', flag: '🇪🇸', tts: 'es-ES' },
+    it: { name: 'İtalyanca', code: 'it-IT', flag: '🇮🇹', tts: 'it-IT' },
+    ja: { name: 'Japonca', code: 'ja-JP', flag: '🇯🇵', tts: 'ja-JP' },
+    ko: { name: 'Korece', code: 'ko-KR', flag: '🇰🇷', tts: 'ko-KR' },
+    zh: { name: 'Çince', code: 'zh-CN', flag: '🇨🇳', tts: 'zh-CN' },
+    ru: { name: 'Rusça', code: 'ru-RU', flag: '🇷🇺', tts: 'ru-RU' },
+    tr: { name: 'Türkçe', code: 'tr-TR', flag: '🇹🇷', tts: 'tr-TR' },
+    ar: { name: 'Arapça', code: 'ar-SA', flag: '🇸🇦', tts: 'ar-SA' },
+    pt: { name: 'Portekizce', code: 'pt-BR', flag: '🇧🇷', tts: 'pt-BR' }
+};
+
+const vocabularyData = {
+    en: {
+        greetings: [
+            { word: 'Hello', phonetic: '/həˈloʊ/', meaning: 'Merhaba', example: 'Hello, how are you?' },
+            { word: 'Good morning', phonetic: '/ɡʊd ˈmɔːrnɪŋ/', meaning: 'Günaydın', example: 'Good morning, sir.' },
+            { word: 'Good night', phonetic: '/ɡʊd naɪt/', meaning: 'İyi geceler', example: 'Good night, sleep well.' },
+            { word: 'Thank you', phonetic: '/ˈθæŋk juː/', meaning: 'Teşekkür ederim', example: 'Thank you very much.' },
+            { word: 'Please', phonetic: '/pliːz/', meaning: 'Lütfen', example: 'Please, sit down.' },
+            { word: 'Sorry', phonetic: '/ˈsɔːri/', meaning: 'Özür dilerim', example: 'I am sorry.' },
+            { word: 'Goodbye', phonetic: '/ˌɡʊdˈbaɪ/', meaning: 'Hoşça kal', example: 'Goodbye, see you tomorrow.' },
+            { word: 'Welcome', phonetic: '/ˈwelkəm/', meaning: 'Hoş geldiniz', example: 'Welcome to our home.' }
+        ],
+        numbers: [
+            { word: 'One', phonetic: '/wʌn/', meaning: 'Bir', example: 'I have one apple.' },
+            { word: 'Two', phonetic: '/tuː/', meaning: 'İki', example: 'Two birds are flying.' },
+            { word: 'Three', phonetic: '/θriː/', meaning: 'Üç', example: 'Three cats on the roof.' },
+            { word: 'Ten', phonetic: '/ten/', meaning: 'On', example: 'Ten fingers.' },
+            { word: 'Hundred', phonetic: '/ˈhʌndrəd/', meaning: 'Yüz', example: 'One hundred years.' },
+            { word: 'Thousand', phonetic: '/ˈθaʊzənd/', meaning: 'Bin', example: 'A thousand thanks.' }
+        ],
+        family: [
+            { word: 'Mother', phonetic: '/ˈmʌðər/', meaning: 'Anne', example: 'My mother is kind.' },
+            { word: 'Father', phonetic: '/ˈfɑːðər/', meaning: 'Baba', example: 'Father is working.' },
+            { word: 'Brother', phonetic: '/ˈbrʌðər/', meaning: 'Erkek kardeş', example: 'My brother is tall.' },
+            { word: 'Sister', phonetic: '/ˈsɪstər/', meaning: 'Kız kardeş', example: 'She is my sister.' },
+            { word: 'Family', phonetic: '/ˈfæməli/', meaning: 'Aile', example: 'I love my family.' }
+        ],
+        food: [
+            { word: 'Bread', phonetic: '/bred/', meaning: 'Ekmek', example: 'Fresh bread.' },
+            { word: 'Water', phonetic: '/ˈwɔːtər/', meaning: 'Su', example: 'I drink water.' },
+            { word: 'Apple', phonetic: '/ˈæpl/', meaning: 'Elma', example: 'An apple a day.' },
+            { word: 'Rice', phonetic: '/raɪs/', meaning: 'Pirinç', example: 'Rice and chicken.' },
+            { word: 'Coffee', phonetic: '/ˈkɔːfi/', meaning: 'Kahve', example: 'Morning coffee.' }
+        ],
+        travel: [
+            { word: 'Airport', phonetic: '/ˈerpɔːrt/', meaning: 'Havalimanı', example: 'At the airport.' },
+            { word: 'Hotel', phonetic: '/hoʊˈtel/', meaning: 'Otel', example: 'Five-star hotel.' },
+            { word: 'Ticket', phonetic: '/ˈtɪkɪt/', meaning: 'Bilet', example: 'Train ticket.' },
+            { word: 'Passport', phonetic: '/ˈpæspɔːrt/', meaning: 'Pasaport', example: 'Show your passport.' },
+            { word: 'Beach', phonetic: '/biːtʃ/', meaning: 'Plaj', example: 'Sunny beach.' }
+        ],
+        emotions: [
+            { word: 'Happy', phonetic: '/ˈhæpi/', meaning: 'Mutlu', example: 'I am happy today.' },
+            { word: 'Sad', phonetic: '/sæd/', meaning: 'Üzgün', example: 'She looks sad.' },
+            { word: 'Angry', phonetic: '/ˈæŋɡri/', meaning: 'Kızgın', example: 'Don\'t be angry.' },
+            { word: 'Love', phonetic: '/lʌv/', meaning: 'Sevgi', example: 'I love you.' },
+            { word: 'Tired', phonetic: '/ˈtaɪərd/', meaning: 'Yorgun', example: 'I am tired.' }
+        ],
+        colors: [
+            { word: 'Red', phonetic: '/red/', meaning: 'Kırmızı', example: 'Red rose.' },
+            { word: 'Blue', phonetic: '/bluː/', meaning: 'Mavi', example: 'Blue sky.' },
+            { word: 'Green', phonetic: '/ɡriːn/', meaning: 'Yeşil', example: 'Green grass.' },
+            { word: 'Yellow', phonetic: '/ˈjeloʊ/', meaning: 'Sarı', example: 'Yellow sun.' },
+            { word: 'Black', phonetic: '/blæk/', meaning: 'Siyah', example: 'Black cat.' }
+        ]
+    },
+    de: {
+        greetings: [
+            { word: 'Hallo', phonetic: '/ˈhalo/', meaning: 'Merhaba', example: 'Hallo, wie geht\'s?' },
+            { word: 'Guten Morgen', phonetic: '/ˈɡuːtn̩ ˈmɔʁɡn̩/', meaning: 'Günaydın', example: 'Guten Morgen!' },
+            { word: 'Danke', phonetic: '/ˈdaŋkə/', meaning: 'Teşekkürler', example: 'Danke schön!' },
+            { word: 'Bitte', phonetic: '/ˈbɪtə/', meaning: 'Lütfen / Rica ederim', example: 'Bitte schön.' },
+            { word: 'Tschüss', phonetic: '/tʃʏs/', meaning: 'Hoşça kal', example: 'Tschüss, bis morgen!' }
+        ],
+        numbers: [
+            { word: 'Eins', phonetic: '/aɪns/', meaning: 'Bir', example: 'Eins, zwei, drei.' },
+            { word: 'Zwei', phonetic: '/tsvaɪ/', meaning: 'İki', example: 'Zwei Äpfel.' },
+            { word: 'Drei', phonetic: '/dʁaɪ/', meaning: 'Üç', example: 'Drei Tage.' },
+            { word: 'Zehn', phonetic: '/tseːn/', meaning: 'On', example: 'Zehn Euro.' }
+        ],
+        family: [
+            { word: 'Mutter', phonetic: '/ˈmʊtɐ/', meaning: 'Anne', example: 'Meine Mutter.' },
+            { word: 'Vater', phonetic: '/ˈfaːtɐ/', meaning: 'Baba', example: 'Mein Vater.' },
+            { word: 'Bruder', phonetic: '/ˈbʁuːdɐ/', meaning: 'Erkek kardeş', example: 'Mein Bruder.' },
+            { word: 'Schwester', phonetic: '/ˈʃvɛstɐ/', meaning: 'Kız kardeş', example: 'Meine Schwester.' }
+        ],
+        food: [
+            { word: 'Brot', phonetic: '/bʁoːt/', meaning: 'Ekmek', example: 'Frisches Brot.' },
+            { word: 'Wasser', phonetic: '/ˈvasɐ/', meaning: 'Su', example: 'Ein Glas Wasser.' },
+            { word: 'Apfel', phonetic: '/ˈapfl̩/', meaning: 'Elma', example: 'Roter Apfel.' },
+            { word: 'Kaffee', phonetic: '/kaˈfeː/', meaning: 'Kahve', example: 'Schwarzer Kaffee.' }
+        ],
+        travel: [
+            { word: 'Flughafen', phonetic: '/ˈfluːkˌhaːfn̩/', meaning: 'Havalimanı', example: 'Am Flughafen.' },
+            { word: 'Hotel', phonetic: '/hoˈtɛl/', meaning: 'Otel', example: 'Im Hotel.' },
+            { word: 'Strand', phonetic: '/ʃtʁant/', meaning: 'Plaj', example: 'Am Strand.' }
+        ],
+        emotions: [
+            { word: 'Glücklich', phonetic: '/ˈɡlʏklɪç/', meaning: 'Mutlu', example: 'Ich bin glücklich.' },
+            { word: 'Traurig', phonetic: '/ˈtʁaʊʁɪç/', meaning: 'Üzgün', example: 'So traurig.' },
+            { word: 'Müde', phonetic: '/ˈmyːdə/', meaning: 'Yorgun', example: 'Ich bin müde.' }
+        ],
+        colors: [
+            { word: 'Rot', phonetic: '/ʁoːt/', meaning: 'Kırmızı', example: 'Rote Rose.' },
+            { word: 'Blau', phonetic: '/blaʊ/', meaning: 'Mavi', example: 'Blauer Himmel.' },
+            { word: 'Grün', phonetic: '/ɡʁyːn/', meaning: 'Yeşil', example: 'Grünes Gras.' },
+            { word: 'Gelb', phonetic: '/ɡɛlp/', meaning: 'Sarı', example: 'Gelbe Sonne.' }
+        ]
+    },
+    fr: {
+        greetings: [
+            { word: 'Bonjour', phonetic: '/bɔ̃ʒuʁ/', meaning: 'Merhaba / Günaydın', example: 'Bonjour madame.' },
+            { word: 'Merci', phonetic: '/mɛʁsi/', meaning: 'Teşekkürler', example: 'Merci beaucoup.' },
+            { word: 'S\'il vous plaît', phonetic: '/sil vu plɛ/', meaning: 'Lütfen', example: 'Un café, s\'il vous plaît.' },
+            { word: 'Au revoir', phonetic: '/o ʁəvwaʁ/', meaning: 'Hoşça kal', example: 'Au revoir!' }
+        ],
+        numbers: [
+            { word: 'Un', phonetic: '/œ̃/', meaning: 'Bir', example: 'Un, deux, trois.' },
+            { word: 'Deux', phonetic: '/dø/', meaning: 'İki', example: 'Deux pommes.' },
+            { word: 'Trois', phonetic: '/tʁwa/', meaning: 'Üç', example: 'Trois jours.' }
+        ],
+        family: [
+            { word: 'Mère', phonetic: '/mɛʁ/', meaning: 'Anne', example: 'Ma mère.' },
+            { word: 'Père', phonetic: '/pɛʁ/', meaning: 'Baba', example: 'Mon père.' },
+            { word: 'Frère', phonetic: '/fʁɛʁ/', meaning: 'Erkek kardeş', example: 'Mon frère.' },
+            { word: 'Sœur', phonetic: '/sœʁ/', meaning: 'Kız kardeş', example: 'Ma sœur.' }
+        ],
+        food: [
+            { word: 'Pain', phonetic: '/pɛ̃/', meaning: 'Ekmek', example: 'Du pain frais.' },
+            { word: 'Eau', phonetic: '/o/', meaning: 'Su', example: 'De l\'eau.' },
+            { word: 'Pomme', phonetic: '/pɔm/', meaning: 'Elma', example: 'Une pomme rouge.' },
+            { word: 'Café', phonetic: '/kafe/', meaning: 'Kahve', example: 'Un café noir.' }
+        ],
+        travel: [
+            { word: 'Aéroport', phonetic: '/aeʁɔpɔʁ/', meaning: 'Havalimanı', example: 'À l\'aéroport.' },
+            { word: 'Hôtel', phonetic: '/otɛl/', meaning: 'Otel', example: 'À l\'hôtel.' },
+            { word: 'Plage', phonetic: '/plaʒ/', meaning: 'Plaj', example: 'À la plage.' }
+        ],
+        emotions: [
+            { word: 'Heureux', phonetic: '/œʁø/', meaning: 'Mutlu', example: 'Je suis heureux.' },
+            { word: 'Triste', phonetic: '/tʁist/', meaning: 'Üzgün', example: 'Si triste.' },
+            { word: 'Fatigué', phonetic: '/fatiɡe/', meaning: 'Yorgun', example: 'Je suis fatigué.' }
+        ],
+        colors: [
+            { word: 'Rouge', phonetic: '/ʁuʒ/', meaning: 'Kırmızı', example: 'Rose rouge.' },
+            { word: 'Bleu', phonetic: '/blø/', meaning: 'Mavi', example: 'Ciel bleu.' },
+            { word: 'Vert', phonetic: '/vɛʁ/', meaning: 'Yeşil', example: 'Herbe verte.' },
+            { word: 'Jaune', phonetic: '/ʒon/', meaning: 'Sarı', example: 'Soleil jaune.' }
+        ]
+    },
+    es: {
+        greetings: [
+            { word: 'Hola', phonetic: '/ˈola/', meaning: 'Merhaba', example: 'Hola, ¿cómo estás?' },
+            { word: 'Buenos días', phonetic: '/ˈbwe.nos ˈdi.as/', meaning: 'Günaydın', example: '¡Buenos días!' },
+            { word: 'Gracias', phonetic: '/ˈɡɾa.θjas/', meaning: 'Teşekkürler', example: 'Muchas gracias.' },
+            { word: 'Por favor', phonetic: '/poɾ faˈβoɾ/', meaning: 'Lütfen', example: 'Por favor, siéntese.' },
+            { word: 'Adiós', phonetic: '/aˈðjos/', meaning: 'Hoşça kal', example: '¡Adiós, hasta mañana!' }
+        ],
+        numbers: [
+            { word: 'Uno', phonetic: '/ˈu.no/', meaning: 'Bir', example: 'Uno, dos, tres.' },
+            { word: 'Dos', phonetic: '/dos/', meaning: 'İki', example: 'Dos manzanas.' },
+            { word: 'Tres', phonetic: '/tɾes/', meaning: 'Üç', example: 'Tres días.' }
+        ],
+        family: [
+            { word: 'Madre', phonetic: '/ˈma.ðɾe/', meaning: 'Anne', example: 'Mi madre.' },
+            { word: 'Padre', phonetic: '/ˈpa.ðɾe/', meaning: 'Baba', example: 'Mi padre.' },
+            { word: 'Hermano', phonetic: '/eɾˈma.no/', meaning: 'Erkek kardeş', example: 'Mi hermano.' },
+            { word: 'Hermana', phonetic: '/eɾˈma.na/', meaning: 'Kız kardeş', example: 'Mi hermana.' }
+        ],
+        food: [
+            { word: 'Pan', phonetic: '/pan/', meaning: 'Ekmek', example: 'Pan fresco.' },
+            { word: 'Agua', phonetic: '/ˈa.ɣwa/', meaning: 'Su', example: 'Un vaso de agua.' },
+            { word: 'Manzana', phonetic: '/manˈθa.na/', meaning: 'Elma', example: 'Manzana roja.' },
+            { word: 'Café', phonetic: '/kaˈfe/', meaning: 'Kahve', example: 'Café negro.' }
+        ],
+        travel: [
+            { word: 'Aeropuerto', phonetic: '/ae.ɾoˈpweɾ.to/', meaning: 'Havalimanı', example: 'En el aeropuerto.' },
+            { word: 'Hotel', phonetic: '/oˈtel/', meaning: 'Otel', example: 'En el hotel.' },
+            { word: 'Playa', phonetic: '/ˈpla.ʝa/', meaning: 'Plaj', example: 'En la playa.' }
+        ],
+        emotions: [
+            { word: 'Feliz', phonetic: '/feˈliθ/', meaning: 'Mutlu', example: 'Estoy feliz.' },
+            { word: 'Triste', phonetic: '/ˈtɾis.te/', meaning: 'Üzgün', example: 'Muy triste.' },
+            { word: 'Cansado', phonetic: '/kanˈsa.ðo/', meaning: 'Yorgun', example: 'Estoy cansado.' }
+        ],
+        colors: [
+            { word: 'Rojo', phonetic: '/ˈro.xo/', meaning: 'Kırmızı', example: 'Rosa roja.' },
+            { word: 'Azul', phonetic: '/aˈθul/', meaning: 'Mavi', example: 'Cielo azul.' },
+            { word: 'Verde', phonetic: '/ˈbeɾ.ðe/', meaning: 'Yeşil', example: 'Hierba verde.' },
+            { word: 'Amarillo', phonetic: '/a.maˈɾi.ʝo/', meaning: 'Sarı', example: 'Sol amarillo.' }
+        ]
+    },
+    it: {
+        greetings: [
+            { word: 'Ciao', phonetic: '/ˈtʃaːo/', meaning: 'Merhaba / Hoşça kal', example: 'Ciao, come stai?' },
+            { word: 'Buongiorno', phonetic: '/ˌbɔnˈdʒorno/', meaning: 'Günaydın', example: 'Buongiorno signore.' },
+            { word: 'Grazie', phonetic: '/ˈɡrattsje/', meaning: 'Teşekkürler', example: 'Grazie mille.' },
+            { word: 'Per favore', phonetic: '/per faˈvoːre/', meaning: 'Lütfen', example: 'Per favore, siediti.' }
+        ],
+        numbers: [
+            { word: 'Uno', phonetic: '/ˈuːno/', meaning: 'Bir', example: 'Uno, due, tre.' },
+            { word: 'Due', phonetic: '/ˈduːe/', meaning: 'İki', example: 'Due mele.' },
+            { word: 'Tre', phonetic: '/ˈtre/', meaning: 'Üç', example: 'Tre giorni.' }
+        ],
+        family: [
+            { word: 'Madre', phonetic: '/ˈmaːdre/', meaning: 'Anne', example: 'Mia madre.' },
+            { word: 'Padre', phonetic: '/ˈpaːdre/', meaning: 'Baba', example: 'Mio padre.' },
+            { word: 'Fratello', phonetic: '/fraˈtɛllo/', meaning: 'Erkek kardeş', example: 'Mio fratello.' },
+            { word: 'Sorella', phonetic: '/soˈrɛlla/', meaning: 'Kız kardeş', example: 'Mia sorella.' }
+        ],
+        food: [
+            { word: 'Pane', phonetic: '/ˈpaːne/', meaning: 'Ekmek', example: 'Pane fresco.' },
+            { word: 'Acqua', phonetic: '/ˈakkwa/', meaning: 'Su', example: 'Un bicchiere d\'acqua.' },
+            { word: 'Mela', phonetic: '/ˈmɛːla/', meaning: 'Elma', example: 'Mela rossa.' },
+            { word: 'Caffè', phonetic: '/kafˈfɛ/', meaning: 'Kahve', example: 'Caffè nero.' }
+        ],
+        travel: [
+            { word: 'Aeroporto', phonetic: '/aeˈroːporto/', meaning: 'Havalimanı', example: 'All\'aeroporto.' },
+            { word: 'Albergo', phonetic: '/alˈbɛrɡo/', meaning: 'Otel', example: 'In albergo.' },
+            { word: 'Spiaggia', phonetic: '/ˈspjaddʒa/', meaning: 'Plaj', example: 'In spiaggia.' }
+        ],
+        emotions: [
+            { word: 'Felice', phonetic: '/feˈliːtʃe/', meaning: 'Mutlu', example: 'Sono felice.' },
+            { word: 'Triste', phonetic: '/ˈtriste/', meaning: 'Üzgün', example: 'Così triste.' },
+            { word: 'Stanco', phonetic: '/ˈstaŋko/', meaning: 'Yorgun', example: 'Sono stanco.' }
+        ],
+        colors: [
+            { word: 'Rosso', phonetic: '/ˈrosso/', meaning: 'Kırmızı', example: 'Rosa rossa.' },
+            { word: 'Blu', phonetic: '/ˈblu/', meaning: 'Mavi', example: 'Cielo blu.' },
+            { word: 'Verde', phonetic: '/ˈvɛrde/', meaning: 'Yeşil', example: 'Erba verde.' },
+            { word: 'Giallo', phonetic: '/ˈdʒallo/', meaning: 'Sarı', example: 'Sole giallo.' }
+        ]
+    },
+    ja: {
+        greetings: [
+            { word: 'こんにちは', phonetic: 'Konnichiwa', meaning: 'Merhaba', example: 'Konnichiwa, genki desu ka?' },
+            { word: 'おはよう', phonetic: 'Ohayou', meaning: 'Günaydın', example: 'Ohayou gozaimasu.' },
+            { word: 'ありがとう', phonetic: 'Arigatou', meaning: 'Teşekkürler', example: 'Arigatou gozaimasu.' },
+            { word: 'さようなら', phonetic: 'Sayounara', meaning: 'Hoşça kal', example: 'Sayounara.' }
+        ],
+        numbers: [
+            { word: '一', phonetic: 'Ichi', meaning: 'Bir', example: 'Ichi, ni, san.' },
+            { word: '二', phonetic: 'Ni', meaning: 'İki', example: 'Ni hon.' },
+            { word: '三', phonetic: 'San', meaning: 'Üç', example: 'San nin.' }
+        ],
+        family: [
+            { word: '母', phonetic: 'Haha', meaning: 'Anne', example: 'Watashi no haha.' },
+            { word: '父', phonetic: 'Chichi', meaning: 'Baba', example: 'Watashi no chichi.' },
+            { word: '兄', phonetic: 'Ani', meaning: 'Ağabey', example: 'Watashi no ani.' },
+            { word: '妹', phonetic: 'Imouto', meaning: 'Kız kardeş', example: 'Watashi no imouto.' }
+        ],
+        food: [
+            { word: 'パン', phonetic: 'Pan', meaning: 'Ekmek', example: 'Pan wo tabemasu.' },
+            { word: '水', phonetic: 'Mizu', meaning: 'Su', example: 'Mizu wo nomimasu.' },
+            { word: 'りんご', phonetic: 'Ringo', meaning: 'Elma', example: 'Ringo ga suki.' },
+            { word: 'コーヒー', phonetic: 'Kouhii', meaning: 'Kahve', example: 'Kouhii wo nomimasu.' }
+        ],
+        travel: [
+            { word: '空港', phonetic: 'Kuukou', meaning: 'Havalimanı', example: 'Kuukou ni imasu.' },
+            { word: 'ホテル', phonetic: 'Hoteru', meaning: 'Otel', example: 'Hoteru ni tomarimasu.' },
+            { word: '海', phonetic: 'Umi', meaning: 'Deniz', example: 'Umi ni ikimasu.' }
+        ],
+        emotions: [
+            { word: '幸せ', phonetic: 'Shiawase', meaning: 'Mutlu', example: 'Shiawase desu.' },
+            { word: '悲しい', phonetic: 'Kanashii', meaning: 'Üzgün', example: 'Kanashii desu.' },
+            { word: '疲れた', phonetic: 'Tsukareta', meaning: 'Yorgun', example: 'Tsukareta desu.' }
+        ],
+        colors: [
+            { word: '赤', phonetic: 'Aka', meaning: 'Kırmızı', example: 'Aka no bara.' },
+            { word: '青', phonetic: 'Ao', meaning: 'Mavi', example: 'Ao no sora.' },
+            { word: '緑', phonetic: 'Midori', meaning: 'Yeşil', example: 'Midori no kusa.' },
+            { word: '黄色', phonetic: 'Kiiro', meaning: 'Sarı', example: 'Kiiro no taiyou.' }
+        ]
+    },
+    ko: {
+        greetings: [
+            { word: '안녕하세요', phonetic: 'Annyeonghaseyo', meaning: 'Merhaba', example: 'Annyeonghaseyo, jal jineseyo?' },
+            { word: '좋은 아침', phonetic: 'Joeun achim', meaning: 'Günaydın', example: 'Joeun achim imnida.' },
+            { word: '감사합니다', phonetic: 'Gamsahamnida', meaning: 'Teşekkürler', example: 'Gamsahamnida.' },
+            { word: '안녕히 가세요', phonetic: 'Annyeonghi gaseyo', meaning: 'Hoşça kal (giden için)', example: 'Annyeonghi gaseyo.' }
+        ],
+        numbers: [
+            { word: '하나', phonetic: 'Hana', meaning: 'Bir', example: 'Hana, dul, set.' },
+            { word: '둘', phonetic: 'Dul', meaning: 'İki', example: 'Dul gae.' },
+            { word: '셋', phonetic: 'Set', meaning: 'Üç', example: 'Set myeong.' }
+        ],
+        family: [
+            { word: '어머니', phonetic: 'Eomeoni', meaning: 'Anne', meaning: 'Anne', example: 'Nae eomeoni.' },
+            { word: '아버지', phonetic: 'Abeoji', meaning: 'Baba', example: 'Nae abeoji.' },
+            { word: '형', phonetic: 'Hyeong', meaning: 'Ağabey', example: 'Nae hyeong.' },
+            { word: '여동생', phonetic: 'Yeodongsaeng', meaning: 'Kız kardeş', example: 'Nae yeodongsaeng.' }
+        ],
+        food: [
+            { word: '빵', phonetic: 'Ppang', meaning: 'Ekmek', example: 'Ppang meokgo sip-eo.' },
+            { word: '물', phonetic: 'Mul', meaning: 'Su', example: 'Mul masil geoyeyo.' },
+            { word: '사과', phonetic: 'Sagwa', meaning: 'Elma', example: 'Sagwa ga joa.' },
+            { word: '커피', phonetic: 'Keopi', meaning: 'Kahve', example: 'Keopi masil geoyeyo.' }
+        ],
+        travel: [
+            { word: '공항', phonetic: 'Gonghang', meaning: 'Havalimanı', example: 'Gonghang-e isseoyo.' },
+            { word: '호텔', phonetic: 'Hotel', meaning: 'Otel', example: 'Hotel-e isseoyo.' },
+            { word: '해변', phonetic: 'Haebyeon', meaning: 'Plaj', example: 'Haebyeon-e ga-yo.' }
+        ],
+        emotions: [
+            { word: '행복한', phonetic: 'Haengbokhan', meaning: 'Mutlu', example: 'Haengbokhaeyo.' },
+            { word: '슬픈', phonetic: 'Seulpeun', meaning: 'Üzgün', example: 'Seulpeo-yo.' },
+            { word: '피곤한', phonetic: 'Pigonhan', meaning: 'Yorgun', example: 'Pigonhaeyo.' }
+        ],
+        colors: [
+            { word: '빨간색', phonetic: 'Ppalgan-saek', meaning: 'Kırmızı', example: 'Ppalgan jangmi.' },
+            { word: '파란색', phonetic: 'Paran-saek', meaning: 'Mavi', example: 'Paran haneul.' },
+            { word: '초록색', phonetic: 'Chorok-saek', meaning: 'Yeşil', example: 'Chorok jandi.' },
+            { word: '노란색', phonetic: 'Noran-saek', meaning: 'Sarı', example: 'Noran haetbit.' }
+        ]
+    },
+    zh: {
+        greetings: [
+            { word: '你好', phonetic: 'Nǐ hǎo', meaning: 'Merhaba', example: 'Nǐ hǎo, nǐ hǎo ma?' },
+            { word: '早上好', phonetic: 'Zǎoshang hǎo', meaning: 'Günaydın', example: 'Zǎoshang hǎo!' },
+            { word: '谢谢', phonetic: 'Xièxiè', meaning: 'Teşekkürler', example: 'Xièxiè nǐ.' },
+            { word: '再见', phonetic: 'Zàijiàn', meaning: 'Hoşça kal', example: 'Zàijiàn, míngtiān jiàn!' }
+        ],
+        numbers: [
+            { word: '一', phonetic: 'Yī', meaning: 'Bir', example: 'Yī, èr, sān.' },
+            { word: '二', phonetic: 'Èr', meaning: 'İki', example: 'Èr gè píngguǒ.' },
+            { word: '三', phonetic: 'Sān', meaning: 'Üç', example: 'Sān tiān.' }
+        ],
+        family: [
+            { word: '妈妈', phonetic: 'Māma', meaning: 'Anne', example: 'Wǒ de māma.' },
+            { word: '爸爸', phonetic: 'Bàba', meaning: 'Baba', example: 'Wǒ de bàba.' },
+            { word: '哥哥', phonetic: 'Gēge', meaning: 'Ağabey', example: 'Wǒ de gēge.' },
+            { word: '妹妹', phonetic: 'Mèimei', meaning: 'Kız kardeş', example: 'Wǒ de mèimei.' }
+        ],
+        food: [
+            { word: '面包', phonetic: 'Miànbāo', meaning: 'Ekmek', example: 'Xīnxiān de miànbāo.' },
+            { word: '水', phonetic: 'Shuǐ', meaning: 'Su', example: 'Wǒ hē shuǐ.' },
+            { word: '苹果', phonetic: 'Píngguǒ', meaning: 'Elma', example: 'Hóng píngguǒ.' },
+            { word: '咖啡', phonetic: 'Kāfēi', meaning: 'Kahve', example: 'Hē kāfēi.' }
+        ],
+        travel: [
+            { word: '机场', phonetic: 'Jīchǎng', meaning: 'Havalimanı', example: 'Zài jīchǎng.' },
+            { word: '酒店', phonetic: 'Jiǔdiàn', meaning: 'Otel', example: 'Zài jiǔdiàn.' },
+            { word: '海滩', phonetic: 'Hǎitān', meaning: 'Plaj', example: 'Zài hǎitān.' }
+        ],
+        emotions: [
+            { word: '快乐', phonetic: 'Kuàilè', meaning: 'Mutlu', example: 'Wǒ hěn kuàilè.' },
+            { word: '难过', phonetic: 'Nánguò', meaning: 'Üzgün', example: 'Hěn nánguò.' },
+            { word: '累', phonetic: 'Lèi', meaning: 'Yorgun', example: 'Wǒ hěn lèi.' }
+        ],
+        colors: [
+            { word: '红色', phonetic: 'Hóngsè', meaning: 'Kırmızı', example: 'Hóngsè de méiguī.' },
+            { word: '蓝色', phonetic: 'Lánsè', meaning: 'Mavi', example: 'Lánsè de tiānkōng.' },
+            { word: '绿色', phonetic: 'Lǜsè', meaning: 'Yeşil', example: 'Lǜsè de cǎo.' },
+            { word: '黄色', phonetic: 'Huángsè', meaning: 'Sarı', example: 'Huángsè de tàiyáng.' }
+        ]
+    },
+    ru: {
+        greetings: [
+            { word: 'Привет', phonetic: 'Privet', meaning: 'Merhaba', example: 'Privet, kak dela?' },
+            { word: 'Доброе утро', phonetic: 'Dobroye utro', meaning: 'Günaydın', example: 'Dobroye utro!' },
+            { word: 'Спасибо', phonetic: 'Spasibo', meaning: 'Teşekkürler', example: 'Bolshoe spasibo.' },
+            { word: 'Пожалуйста', phonetic: 'Pozhaluysta', meaning: 'Lütfen / Rica ederim', example: 'Pozhaluysta, sadites.' },
+            { word: 'До свидания', phonetic: 'Do svidaniya', meaning: 'Hoşça kal', example: 'Do svidaniya, do zavtra!' }
+        ],
+        numbers: [
+            { word: 'Один', phonetic: 'Odin', meaning: 'Bir', example: 'Odin, dva, tri.' },
+            { word: 'Два', phonetic: 'Dva', meaning: 'İki', example: 'Dva yabloka.' },
+            { word: 'Три', phonetic: 'Tri', meaning: 'Üç', example: 'Tri dnya.' }
+        ],
+        family: [
+            { word: 'Мать', phonetic: 'Mat', meaning: 'Anne', example: 'Moya mat.' },
+            { word: 'Отец', phonetic: 'Otets', meaning: 'Baba', example: 'Moy otets.' },
+            { word: 'Брат', phonetic: 'Brat', meaning: 'Erkek kardeş', example: 'Moy brat.' },
+            { word: 'Сестра', phonetic: 'Sestra', meaning: 'Kız kardeş', example: 'Moya sestra.' }
+        ],
+        food: [
+            { word: 'Хлеб', phonetic: 'Khleb', meaning: 'Ekmek', example: 'Svezhiy khleb.' },
+            { word: 'Вода', phonetic: 'Voda', meaning: 'Su', example: 'Stakan vody.' },
+            { word: 'Яблоко', phonetic: 'Yabloko', meaning: 'Elma', example: 'Krasnoye yabloko.' },
+            { word: 'Кофе', phonetic: 'Kofe', meaning: 'Kahve', example: 'Chorny kofe.' }
+        ],
+        travel: [
+            { word: 'Аэропорт', phonetic: 'Aeroport', meaning: 'Havalimanı', example: 'V aeroportu.' },
+            { word: 'Отель', phonetic: 'Otel', meaning: 'Otel', example: 'V otelye.' },
+            { word: 'Пляж', phonetic: 'Plyazh', meaning: 'Plaj', example: 'Na plyazhe.' }
+        ],
+        emotions: [
+            { word: 'Счастливый', phonetic: 'Schastlivy', meaning: 'Mutlu', example: 'Ya schastliv.' },
+            { word: 'Грустный', phonetic: 'Grustny', meaning: 'Üzgün', example: 'On grustny.' },
+            { word: 'Уставший', phonetic: 'Ustavshiy', meaning: 'Yorgun', example: 'Ya ustal.' }
+        ],
+        colors: [
+            { word: 'Красный', phonetic: 'Krasny', meaning: 'Kırmızı', example: 'Krasnaya roza.' },
+            { word: 'Синий', phonetic: 'Siniy', meaning: 'Mavi', example: 'Siniye nebo.' },
+            { word: 'Зелёный', phonetic: 'Zelyony', meaning: 'Yeşil', example: 'Zelaya trava.' },
+            { word: 'Жёлтый', phonetic: 'Zhyolty', meaning: 'Sarı', example: 'Zhyoloye solntse.' }
+        ]
+    },
+    tr: {
+        greetings: [
+            { word: 'Merhaba', phonetic: '/mer-ha-ba/', meaning: 'Hello', example: 'Merhaba, nasılsın?' },
+            { word: 'Günaydın', phonetic: '/gü-nay-dın/', meaning: 'Good morning', example: 'Günaydın efendim.' },
+            { word: 'Teşekkür ederim', phonetic: '/te-şek-kür e-de-rim/', meaning: 'Thank you', example: 'Çok teşekkür ederim.' },
+            { word: 'Lütfen', phonetic: '/lüt-fen/', meaning: 'Please', example: 'Lütfen oturun.' },
+            { word: 'Hoşça kal', phonetic: '/hoş-ça kal/', meaning: 'Goodbye', example: 'Hoşça kal, yarın görüşürüz.' }
+        ],
+        numbers: [
+            { word: 'Bir', phonetic: '/bir/', meaning: 'One', example: 'Bir, iki, üç.' },
+            { word: 'İki', phonetic: '/i-ki/', meaning: 'Two', example: 'İki elma.' },
+            { word: 'Üç', phonetic: '/üç/', meaning: 'Three', example: 'Üç gün.' },
+            { word: 'On', phonetic: '/on/', meaning: 'Ten', example: 'On yıl.' }
+        ],
+        family: [
+            { word: 'Anne', phonetic: '/an-ne/', meaning: 'Mother', example: 'Annem çok nazik.' },
+            { word: 'Baba', phonetic: '/ba-ba/', meaning: 'Father', example: 'Baba çalışıyor.' },
+            { word: 'Kardeş', phonetic: '/kar-deş/', meaning: 'Sibling', example: 'Kardeşim uzun.' },
+            { word: 'Aile', phonetic: '/ai-le/', meaning: 'Family', example: 'Ailemi seviyorum.' }
+        ],
+        food: [
+            { word: 'Ekmek', phonetic: '/ek-mek/', meaning: 'Bread', example: 'Taze ekmek.' },
+            { word: 'Su', phonetic: '/su/', meaning: 'Water', example: 'Su içiyorum.' },
+            { word: 'Elma', phonetic: '/el-ma/', meaning: 'Apple', example: 'Kırmızı elma.' },
+            { word: 'Kahve', phonetic: '/kah-ve/', meaning: 'Coffee', example: 'Sabah kahvesi.' }
+        ],
+        travel: [
+            { word: 'Havalimanı', phonetic: '/ha-va-li-ma-nı/', meaning: 'Airport', example: 'Havalimanında.' },
+            { word: 'Otel', phonetic: '/o-tel/', meaning: 'Hotel', example: 'Beş yıldızlı otel.' },
+            { word: 'Plaj', phonetic: '/plaj/', meaning: 'Beach', example: 'Güneşli plaj.' }
+        ],
+        emotions: [
+            { word: 'Mutlu', phonetic: '/mut-lu/', meaning: 'Happy', example: 'Bugün mutluyum.' },
+            { word: 'Üzgün', phonetic: '/üz-gün/', meaning: 'Sad', example: 'O üzgün görünüyor.' },
+            { word: 'Kızgın', phonetic: '/kız-gın/', meaning: 'Angry', example: 'Kızgın olma.' },
+            { word: 'Yorgun', phonetic: '/yor-gun/', meaning: 'Tired', example: 'Çok yorgunum.' }
+        ],
+        colors: [
+            { word: 'Kırmızı', phonetic: '/kır-mı-zı/', meaning: 'Red', example: 'Kırmızı gül.' },
+            { word: 'Mavi', phonetic: '/ma-vi/', meaning: 'Blue', example: 'Mavi gökyüzü.' },
+            { word: 'Yeşil', phonetic: '/ye-şil/', meaning: 'Green', example: 'Yeşil çimen.' },
+            { word: 'Sarı', phonetic: '/sa-rı/', meaning: 'Yellow', example: 'Sarı güneş.' }
+        ]
+    },
+    ar: {
+        greetings: [
+            { word: 'مرحبا', phonetic: 'Marhaba', meaning: 'Merhaba', example: 'Marhaba, kayf haluk?' },
+            { word: 'صباح الخير', phonetic: 'Sabah al-khayr', meaning: 'Günaydın', example: 'Sabah al-khayr!' },
+            { word: 'شكرا', phonetic: 'Shukran', meaning: 'Teşekkürler', example: 'Shukran jazilan.' },
+            { word: 'مع السلامة', phonetic: 'Ma\'a as-salama', meaning: 'Hoşça kal', example: 'Ma\'a as-salama!' }
+        ],
+        numbers: [
+            { word: 'واحد', phonetic: 'Wahid', meaning: 'Bir', example: 'Wahid, ithnan, thalatha.' },
+            { word: 'اثنان', phonetic: 'Ithnan', meaning: 'İki', example: 'Ithnan tuffahat.' },
+            { word: 'ثلاثة', phonetic: 'Thalatha', meaning: 'Üç', example: 'Thalatha ayyam.' }
+        ],
+        family: [
+            { word: 'أم', phonetic: 'Umm', meaning: 'Anne', example: 'Ummi.' },
+            { word: 'أب', phonetic: 'Ab', meaning: 'Baba', example: 'Abi.' },
+            { word: 'أخ', phonetic: 'Akh', meaning: 'Erkek kardeş', example: 'Akhi.' },
+            { word: 'أخت', phonetic: 'Ukht', meaning: 'Kız kardeş', example: 'Ukhti.' }
+        ],
+        food: [
+            { word: 'خبز', phonetic: 'Khubz', meaning: 'Ekmek', example: 'Khubz tazaj.' },
+            { word: 'ماء', phonetic: 'Ma\'', meaning: 'Su', example: 'Ashrab ma\'an.' },
+            { word: 'تفاح', phonetic: 'Tuffah', meaning: 'Elma', example: 'Tuffah ahmar.' },
+            { word: 'قهوة', phonetic: 'Qahwa', meaning: 'Kahve', example: 'Qahwa sawda.' }
+        ],
+        travel: [
+            { word: 'مطار', phonetic: 'Matar', meaning: 'Havalimanı', example: 'Fi al-matar.' },
+            { word: 'فندق', phonetic: 'Funduq', meaning: 'Otel', example: 'Fi al-funduq.' },
+            { word: 'شاطئ', phonetic: 'Shati\'', meaning: 'Plaj', example: 'Ala al-shati\'.' }
+        ],
+        emotions: [
+            { word: 'سعيد', phonetic: 'Sa\'id', meaning: 'Mutlu', example: 'Ana sa\'id.' },
+            { word: 'حزين', phonetic: 'Hazin', meaning: 'Üzgün', example: 'Huwah hazin.' },
+            { word: 'تعبان', phonetic: 'Ta\'ban', meaning: 'Yorgun', example: 'Ana ta\'ban.' }
+        ],
+        colors: [
+            { word: 'أحمر', phonetic: 'Ahmar', meaning: 'Kırmızı', example: 'Wardah hamra\'.' },
+            { word: 'أزرق', phonetic: 'Azraq', meaning: 'Mavi', example: 'Sama\' zarqaa.' },
+            { word: 'أخضر', phonetic: 'Akhdar', meaning: 'Yeşil', example: 'Hashish akhdar.' },
+            { word: 'أصفر', phonetic: 'Asfar', meaning: 'Sarı', example: 'Shams safra\'.' }
+        ]
+    },
+    pt: {
+        greetings: [
+            { word: 'Olá', phonetic: '/oˈla/', meaning: 'Merhaba', example: 'Olá, como está?' },
+            { word: 'Bom dia', phonetic: '/bõ ˈdʒi.ɐ/', meaning: 'Günaydın', example: 'Bom dia, senhor.' },
+            { word: 'Obrigado', phonetic: '/o.bɾiˈɡa.du/', meaning: 'Teşekkürler', example: 'Muito obrigado.' },
+            { word: 'Por favor', phonetic: '/poɾ faˈvoɾ/', meaning: 'Lütfen', example: 'Por favor, sente-se.' },
+            { word: 'Adeus', phonetic: '/aˈdewʃ/', meaning: 'Hoşça kal', example: 'Adeus, até amanhã!' }
+        ],
+        numbers: [
+            { word: 'Um', phonetic: '/ũ/', meaning: 'Bir', example: 'Um, dois, três.' },
+            { word: 'Dois', phonetic: '/dojs/', meaning: 'İki', example: 'Dois maçãs.' },
+            { word: 'Três', phonetic: '/tɾejs/', meaning: 'Üç', example: 'Três dias.' }
+        ],
+        family: [
+            { word: 'Mãe', phonetic: '/ˈmɐ̃j̃/', meaning: 'Anne', example: 'Minha mãe.' },
+            { word: 'Pai', phonetic: '/ˈpaj/', meaning: 'Baba', example: 'Meu pai.' },
+            { word: 'Irmão', phonetic: '/iɾˈmɐ̃w/', meaning: 'Erkek kardeş', example: 'Meu irmão.' },
+            { word: 'Irmã', phonetic: '/iɾˈmɐ̃/', meaning: 'Kız kardeş', example: 'Minha irmã.' }
+        ],
+        food: [
+            { word: 'Pão', phonetic: '/ˈpɐ̃w/', meaning: 'Ekmek', example: 'Pão fresco.' },
+            { word: 'Água', phonetic: '/ˈa.ɡwɐ/', meaning: 'Su', example: 'Um copo d\'água.' },
+            { word: 'Maçã', phonetic: '/maˈsɐ̃/', meaning: 'Elma', example: 'Maçã vermelha.' },
+            { word: 'Café', phonetic: '/kaˈfɛ/', meaning: 'Kahve', example: 'Café preto.' }
+        ],
+        travel: [
+            { word: 'Aeroporto', phonetic: '/ae.ɾoˈpoɾ.tu/', meaning: 'Havalimanı', example: 'No aeroporto.' },
+            { word: 'Hotel', phonetic: '/oˈtɛl/', meaning: 'Otel', example: 'No hotel.' },
+            { word: 'Praia', phonetic: '/ˈpɾaj.ɐ/', meaning: 'Plaj', example: 'Na praia.' }
+        ],
+        emotions: [
+            { word: 'Feliz', phonetic: '/feˈliʃ/', meaning: 'Mutlu', example: 'Estou feliz.' },
+            { word: 'Triste', phonetic: '/ˈtɾis.tɨ/', meaning: 'Üzgün', example: 'Muito triste.' },
+            { word: 'Cansado', phonetic: '/kɐ̃ˈsa.du/', meaning: 'Yorgun', example: 'Estou cansado.' }
+        ],
+        colors: [
+            { word: 'Vermelho', phonetic: '/veɾˈme.ʎu/', meaning: 'Kırmızı', example: 'Rosa vermelha.' },
+            { word: 'Azul', phonetic: '/aˈzuɫ/', meaning: 'Mavi', example: 'Céu azul.' },
+            { word: 'Verde', phonetic: '/ˈveɾ.dɨ/', meaning: 'Yeşil', example: 'Relva verde.' },
+            { word: 'Amarelo', phonetic: '/ɐ.mɐˈɾe.ɫu/', meaning: 'Sarı', example: 'Sol amarelo.' }
+        ]
+    }
+};
+
+const grammarData = {
+    en: {
+        alphabet: 'A-Z (26 harf). Sesli harfler: A, E, I, O, U.',
+        sentenceStructure: 'Özne + Fiil + Nesne (SVO).',
+        verbConjugation: 'Düzenli fiiller: -ed (geçmiş), -s (3. tekil şahıs). Düzensiz fiiller: go-went-gone.',
+        tenses: '12 temel zaman: Simple, Continuous, Perfect, Perfect Continuous (Present, Past, Future).',
+        cases: 'İngilizce isim çekimi yoktur. Sadece iyelik eki: \'s.',
+        pronouns: 'I, you, he/she/it, we, they. İyelik: my, your, his/her/its, our, their.',
+        articles: 'Belirli: the. Belirsiz: a/an. Sıfır article: Ø.'
+    },
+    de: {
+        alphabet: 'A-Z (26 harf) + Ä, Ö, Ü, ß (eszett).',
+        sentenceStructure: 'Ana cümle: Özne + Fiil + Nesne. Yan cümle: fiil sonda.',
+        verbConjugation: 'Düzenli: -en, -st, -t, -en, -t, -en. Düzensiz: sein, haben, werden.',
+        tenses: 'Präsens, Präteritum, Perfekt, Plusquamperfekt, Futur I/II.',
+        cases: '4 hal: Nominativ, Akkusativ, Dativ, Genitiv.',
+        pronouns: 'ich, du, er/sie/es, wir, ihr, sie/Sie.',
+        articles: 'Belirli: der/die/das. Belirsiz: ein/eine. Çekimli: dem, den, des.'
+    },
+    fr: {
+        alphabet: 'A-Z (26 harf) + aksanlar: é, è, ê, ç, à, ù.',
+        sentenceStructure: 'Özne + Fiil + Nesne. Sıfat isimden sonra.',
+        verbConjugation: '3 grup: -er, -ir, -re. Düzensiz: être, avoir, aller, faire.',
+        tenses: 'Présent, Passé composé, Imparfait, Futur simple, Conditionnel.',
+        cases: 'İsim çekimi yok. İyelik: mon, ton, son, notre, votre, leur.',
+        pronouns: 'je, tu, il/elle, nous, vous, ils/elles.',
+        articles: 'Belirli: le/la/les. Belirsiz: un/une. Parçalı: du/de la/des.'
+    },
+    es: {
+        alphabet: 'A-Z (26 harf) + Ñ, aksanlar: á, é, í, ó, ú, ü.',
+        sentenceStructure: 'Özne + Fiil + Nesne. Sıfat isimden sonra.',
+        verbConjugation: '3 sonuç: -ar, -er, -ir. Düzensiz: ser, estar, ir, tener.',
+        tenses: 'Presente, Pretérito, Imperfecto, Futuro, Condicional.',
+        cases: 'İsim çekimi yok. İyelik: mi, tu, su, nuestro, vuestro, su.',
+        pronouns: 'yo, tú, él/ella, nosotros, vosotros, ellos/ellas.',
+        articles: 'Belirli: el/la/los/las. Belirsiz: un/una/unos/unas.'
+    },
+    it: {
+        alphabet: 'A-Z (21 harf) + J, K, W, X, Y (sadece yabancı kelimelerde).',
+        sentenceStructure: 'Özne + Fiil + Nesne. Sıfat isimden sonra.',
+        verbConjugation: '3 sonuç: -are, -ere, -ire. Düzensiz: essere, avere, andare, fare.',
+        tenses: 'Presente, Passato prossimo, Imperfetto, Futuro, Condizionale.',
+        cases: 'İsim çekimi yok. İyelik: mio, tuo, suo, nostro, vostro, loro.',
+        pronouns: 'io, tu, lui/lei, noi, voi, loro.',
+        articles: 'Belirli: il/la/i/le/lo/gli/l\'. Belirsiz: un/una/un\'.'
+    },
+    ja: {
+        alphabet: 'Hiragana, Katakana (her biri 46 karakter), Kanji (binlerce).',
+        sentenceStructure: 'SOV (Özne + Nesne + Fiil). Partikül kullanımı zorunlu.',
+        verbConjugation: 'Fiil çekimi yok. Zaman partikülleri: -ta (geçmiş), -ru (şimdiki).',
+        tenses: 'Geçmiş (-ta/mashita), Şimdiki (-ru/masu), Gelecek (zaman zarfı).',
+        cases: 'Partiküller ile: wa (özne), ga (özne/nesne), wo (nesne), ni (yön/hedef).',
+        pronouns: 'Watashi, anata, kare, kanojo, watashi-tachi, anata-tachi, karera.',
+        articles: 'Makale yoktur.'
+    },
+    ko: {
+        alphabet: 'Hangul (14 ünsüz, 10 sesli harf).',
+        sentenceStructure: 'SOV (Özne + Nesne + Fiil). Partikül kullanımı zorunlu.',
+        verbConjugation: 'Fiil kökü + ek: -mnida (resmi), -yo (yarı resmi), -a/eo (gündelik).',
+        tenses: 'Geçmiş: -ass/eoss. Şimdiki: -nunne. Gelecek: -gett.',
+        cases: 'Partiküller: i/ga (özne), eul/reul (nesne), e (yön), eseo (yerden).',
+        pronouns: 'Na, neo, geu, geunyeo, uri, dangsin-deul, geu-deul.',
+        articles: 'Makale yoktur.'
+    },
+    zh: {
+        alphabet: 'Pinyin (Latin alfabesi) + Hanzi (binlerce karakter).',
+        sentenceStructure: 'SVO. Tonlar (4 temel ton + nötr) anlam değiştirir.',
+        verbConjugation: 'Fiil çekimi YOK. Zaman zarfları: le (geçmiş), zai (şimdiki), hui (gelecek).',
+        tenses: 'Geçmiş: le/guo. Şimdiki: zai. Gelecek: hui/yao.',
+        cases: 'İsim çekimi yok. Sıralama: Özne + Zaman + Yer + Fiil + Nesne.',
+        pronouns: 'Wo, ni, ta, women, nimen, tamen.',
+        articles: 'Makale yoktur.'
+    },
+    ru: {
+        alphabet: 'Kiril (33 harf).',
+        sentenceStructure: 'Esnek kelime sırası. Genelde SVO.',
+        verbConjugation: '2 grup: düzenli (yer değiştirme) ve düzensiz. 3 zaman: şimdiki, geçmiş, gelecek.',
+        tenses: 'Nastoyashcheye, Proshedsheye, Budushcheye.',
+        cases: '6 hal: İmenitelnıy, Roditelnıy, Datelnıy, Vinitelnıy, Tvoritelnıy, Predlojnıy.',
+        pronouns: 'Ya, ty, on/ona/ono, my, vy, oni.',
+        articles: 'Makale YOKTUR.'
+    },
+    tr: {
+        alphabet: 'A-Z (29 harf) + ç, ğ, ı, ö, ş, ü.',
+        sentenceStructure: 'SOV (Özne + Nesne + Fiil). Ekler kelimeye bitişik.',
+        verbConjugation: 'Fiil çekimi: -ır, -ir, -ur, -ür (şimdiki). -dı, -di (geçmiş).',
+        tenses: 'Şimdiki, Geçmiş, Gelecek, Hikaye, Rivayet, Şart.',
+        cases: '6 hal: Yalın, Belirtme, Yönelme, Bulunma, Ayrılma, İyelik.',
+        pronouns: 'Ben, sen, o, biz, siz, onlar. İyelik: -ım, -ın, -ı, -ımız, -ınız, -ları.',
+        articles: 'Belirli makale yok. Belirsiz: bir.'
+    },
+    ar: {
+        alphabet: 'Arap alfabesi (28 harf, sağdan sola).',
+        sentenceStructure: 'VSO (Fiil + Özne + Nesne) veya SVO.',
+        verbConjugation: 'Fiil kökü (genelde 3 harf) + ekler. 10 temel fiil formu.',
+        tenses: 'Madhi (geçmiş), Mudari (şimdiki), Amr (emir).',
+        cases: '3 hal: Raf (yalın), Nasb (belirtme), Cerr (yönelme/bulunma).',
+        pronouns: 'Ana, anta/anti, huwa/hiya, nahnu, antum/antunna, hum/hunna.',
+        articles: 'Belirli: al- (el-). Belirsiz yok.'
+    },
+    pt: {
+        alphabet: 'A-Z (26 harf) + aksanlar: á, â, ã, ç, é, ê, í, ó, ô, õ, ú.',
+        sentenceStructure: 'SVO. Brezilya vs Avrupa farkları var.',
+        verbConjugation: '3 sonuç: -ar, -er, -ir. Düzensiz: ser, estar, ter, ir, fazer.',
+        tenses: 'Presente, Pretérito, Imperfeito, Futuro, Condicional.',
+        cases: 'İsim çekimi yok. İyelik: meu, teu, seu, nosso, vosso, seu.',
+        pronouns: 'Eu, tu/você, ele/ela, nós, vós/vocês, eles/elas.',
+        articles: 'Belirli: o/a/os/as. Belirsiz: um/uma/uns/umas.'
+    }
+};
+
+const listeningTexts = {
+    en: [
+        "Hello, my name is John. I am from London. I like to drink coffee in the morning. Today is a beautiful day.",
+        "The cat is sleeping on the sofa. It is very old and lazy. Every day it sleeps for many hours.",
+        "I want to travel to Paris next summer. I will visit the Eiffel Tower and eat French food.",
+        "My family is very important to me. I have two brothers and one sister. We live together.",
+        "Water is necessary for life. People, animals, and plants all need water to survive."
+    ],
+    de: [
+        "Hallo, ich heiße Hans. Ich komme aus Berlin. Ich trinke gerne Kaffee am Morgen. Heute ist ein schöner Tag.",
+        "Die Katze schläft auf dem Sofa. Sie ist sehr alt und faul. Jeden Tag schläft sie viele Stunden.",
+        "Ich möchte nächsten Sommer nach Paris reisen. Ich werde den Eiffelturm besuchen.",
+        "Meine Familie ist sehr wichtig für mich. Ich habe zwei Brüder und eine Schwester.",
+        "Wasser ist notwendig für das Leben. Menschen, Tiere und Pflanzen brauchen Wasser."
+    ],
+    fr: [
+        "Bonjour, je m'app Pierre. Je viens de Paris. J'aime boire du café le matin. Aujourd'hui, il fait beau.",
+        "Le chat dort sur le canapé. Il est très vieux et paresseux. Chaque jour, il dort beaucoup.",
+        "Je veux voyager à Paris l'été prochain. Je vais visiter la Tour Eiffel.",
+        "Ma famille est très importante pour moi. J'ai deux frères et une sœur.",
+        "L'eau est nécessaire pour la vie. Les gens, les animaux et les plantes ont besoin d'eau."
+    ],
+    es: [
+        "Hola, me llamo Juan. Soy de Madrid. Me gusta tomar café por la mañana. Hoy hace buen tiempo.",
+        "El gato duerme en el sofá. Es muy viejo y perezoso. Cada día duerme muchas horas.",
+        "Quiero viajar a París el próximo verano. Voy a visitar la Torre Eiffel.",
+        "Mi familia es muy importante para mí. Tengo dos hermanos y una hermana.",
+        "El agua es necesaria para la vida. Las personas, animales y plantas necesitan agua."
+    ],
+    it: [
+        "Ciao, mi chiamo Marco. Vengo da Roma. Mi piace bere caffè al mattino. Oggi è una bella giornata.",
+        "Il gatto dorme sul divano. È molto vecchio e pigro. Ogni giorno dorme per molte ore.",
+        "Voglio viaggiare a Parigi l'estate prossima. Visiterò la Torre Eiffel.",
+        "La mia famiglia è molto importante per me. Ho due fratelli e una sorella.",
+        "L'acqua è necessaria per la vita. Persone, animali e piante hanno bisogno di acqua."
+    ],
+    ja: [
+        "Konnichiwa, watashi no namae wa Taro desu. Tokyo kara kimashita. Asa ni kohii wo nomu no ga suki desu. Kyou wa ii tenki desu.",
+        "Neko wa sofa no ue de nete imasu. Totemo toshiyori de namakemono desu. Mainichi takusan nemasu.",
+        "Rainen no natsu ni Pari e ryokou shitai desu. Eiffel tou wo mimasu.",
+        "Watashi no kazoku wa totemo taisetsu desu. Ani ga futari to imouto ga hitori imasu.",
+        "Mizu wa seikatsu ni hitsuyou desu. Ningen, doubutsu, shokubutsu wa minna mizu ga hitsuyou desu."
+    ],
+    ko: [
+        "Annyeonghaseyo, nae ireumeun Minjun imnida. Seoul-eseo wassseumnida. Achim-e keopi-reul masineun geos-eul joahamnida. Oneul-eun nalssi-ga johseumnida.",
+        "Goyang-i-ga sopea wi-eseo jamdeulgo issseumnida. Goyang-i-neun neomu nai-ga manhgo nareumjohseumnida. Maeil manh-i jamseumnida.",
+        "Daeum yeoreum-e Pari-ro yeohaenghago sipseumnida. Ai-pel tam-eul bollae-yo.",
+        "Nae gajog-eun naege neomu jungyohamnida. Hyung-i dul-hago yeodongsaeng-i han myeong issseumnida.",
+        "Mul-eun saengjon-e pil-yohamnida. Saram, dongmul, singmul-eun modu mul-i pil-yohamnida."
+    ],
+    zh: [
+        "Nǐ hǎo, wǒ jiào Wěi. Wǒ cóng Běijīng lái. Wǒ xǐhuān zǎoshang hē kāfēi. Jīntiān tiānqì hěn hǎo.",
+        "Māo zài shāfā shàng shuìjiào. Tā hěn lǎo hěn lǎn. Měitiān shuì hěn duō xiǎoshí.",
+        "Wǒ xiǎng míngnián xiàtiān qù Bālí lǚxíng. Wǒ huì cānguān Àifēi'ěr Tiětǎ.",
+        "Wǒ de jiātíng duì wǒ hěn zhòngyào. Wǒ yǒu liǎng gè gēgē hé yí gè mèimei.",
+        "Shuǐ duì shēngmìng shì bìyào de. Rén, dòngwù hé zhíwù dōu xūyào shuǐ cáinéng shēngcún."
+    ],
+    ru: [
+        "Privet, menya zovut Ivan. Ya iz Moskvy. Ya lyublyu pit' kofe utrom. Segodnya krasivyy den'.",
+        "Koshka spit na divane. Ona ochen' staraya i lenivaya. Kazhdyy den' ona spit mnogo chasov.",
+        "Ya khochu poyekhat' v Parizh letom. Ya poseshchu Eiffelu bashnyu.",
+        "Moya sem'ya ochen' vazhna dlya menya. U menya dva brata i odna sestra.",
+        "Voda neobkhodima dlya zhizni. Lyudi, zhivotnye i rasteniya vse nuzhdayutsya v vode."
+    ],
+    tr: [
+        "Merhaba, benim adım Ahmet. İstanbul'dan geliyorum. Sabahları kahve içmeyi seviyorum. Bugün hava çok güzel.",
+        "Kedi koltukta uyuyor. Çok yaşlı ve tembel. Her gün saatlerce uyuyor.",
+        "Gelecek yaz Paris'e seyahat etmek istiyorum. Eyfel Kulesi'ni ziyaret edeceğim.",
+        "Ailem benim için çok önemli. İki erkek kardeşim ve bir kız kardeşim var.",
+        "Su yaşam için gereklidir. İnsanlar, hayvanlar ve bitkiler hepsi suya ihtiyaç duyar."
+    ],
+    ar: [
+        "Marhaba, ismi Ahmad. Ana min al-Qahira. Uhibbu shurb al-qahwa fi al-sabah. Al-yawm al-jaww jamil.",
+        "Al-qittu na-imun ala al-sofa. Huwa qadimun jiddan wa kaslan. Kulla yawmin yana-mu sa'atin kathira.",
+        "Uridu an asafira ila Baris al-sayf al-qadim. Sa-azuru burj Ayfil.",
+        "Usrati muhimmah jiddan li. Ladi akhawan wa ukht wahida.",
+        "Al-ma'u dharuri lil-hayah. Al-nasu, al-hayawanat wa al-nabatatu kulluha tahtaju ila al-ma'i."
+    ],
+    pt: [
+        "Olá, o meu nome é João. Eu sou de Lisboa. Gosto de beber café de manhã. Hoje está um dia bonito.",
+        "O gato está a dormir no sofá. É muito velho e preguiçoso. Todos os dias dorme muitas horas.",
+        "Quero viajar para Paris no próximo verão. Vou visitar a Torre Eiffel.",
+        "A minha família é muito importante para mim. Tenho dois irmãos e uma irmã.",
+        "A água é necessária para a vida. Pessoas, animais e plantas precisam de água."
+    ]
+};
+
+const writingExercises = {
+    en: [
+        { tr: "Bugün hava çok güzel.", en: "The weather is very beautiful today.", hint: "weather, beautiful, today" },
+        { tr: "Ben kahve içmeyi seviyorum.", en: "I love drinking coffee.", hint: "love, drinking, coffee" },
+        { tr: "Kedim koltukta uyuyor.", en: "My cat is sleeping on the sofa.", hint: "cat, sleeping, sofa" },
+        { tr: "Ailem çok önemli.", en: "My family is very important.", hint: "family, important" },
+        { tr: "Gelecek yaz Paris'e gideceğim.", en: "I will go to Paris next summer.", hint: "will go, Paris, next summer" }
+    ],
+    de: [
+        { tr: "Das Wetter ist heute sehr schön.", de: "Das Wetter ist heute sehr schön.", hint: "Wetter, schön, heute" },
+        { tr: "Ich trinke gerne Kaffee.", de: "Ich trinke gerne Kaffee.", hint: "trinke, gerne, Kaffee" },
+        { tr: "Meine Katze schläft auf dem Sofa.", de: "Meine Katze schläft auf dem Sofa.", hint: "Katze, schläft, Sofa" },
+        { tr: "Meine Familie ist sehr wichtig.", de: "Meine Familie ist sehr wichtig.", hint: "Familie, wichtig" },
+        { tr: "Nächsten Sommer fahre ich nach Paris.", de: "Nächsten Sommer fahre ich nach Paris.", hint: "nächsten Sommer, fahre, Paris" }
+    ],
+    fr: [
+        { tr: "Le temps est très beau aujourd'hui.", fr: "Le temps est très beau aujourd'hui.", hint: "temps, beau, aujourd'hui" },
+        { tr: "J'aime boire du café.", fr: "J'aime boire du café.", hint: "aime, boire, café" },
+        { tr: "Mon chat dort sur le canapé.", fr: "Mon chat dort sur le canapé.", hint: "chat, dort, canapé" },
+        { tr: "Ma famille est très importante.", fr: "Ma famille est très importante.", hint: "famille, importante" },
+        { tr: "L'été prochain, je vais à Paris.", fr: "L'été prochain, je vais à Paris.", hint: "été prochain, vais, Paris" }
+    ],
+    es: [
+        { tr: "El tiempo está muy bonito hoy.", es: "El tiempo está muy bonito hoy.", hint: "tiempo, bonito, hoy" },
+        { tr: "Me gusta tomar café.", es: "Me gusta tomar café.", hint: "gusta, tomar, café" },
+        { tr: "Mi gato duerme en el sofá.", es: "Mi gato duerme en el sofá.", hint: "gato, duerme, sofá" },
+        { tr: "Mi familia es muy importante.", es: "Mi familia es muy importante.", hint: "familia, importante" },
+        { tr: "El próximo verano iré a París.", es: "El próximo verano iré a París.", hint: "próximo verano, iré, París" }
+    ],
+    it: [
+        { tr: "Il tempo è molto bello oggi.", it: "Il tempo è molto bello oggi.", hint: "tempo, bello, oggi" },
+        { tr: "Mi piace bere il caffè.", it: "Mi piace bere il caffè.", hint: "piace, bere, caffè" },
+        { tr: "Il mio gatto dorme sul divano.", it: "Il mio gatto dorme sul divano.", hint: "gatto, dorme, divano" },
+        { tr: "La mia famiglia è molto importante.", it: "La mia famiglia è molto importante.", hint: "famiglia, importante" },
+        { tr: "L'estate prossima andrò a Parigi.", it: "L'estate prossima andrò a Parigi.", hint: "estate prossima, andrò, Parigi" }
+    ],
+    ja: [
+        { tr: "今日は天気がとてもいいです。", ja: "Kyou wa tenki ga totemo ii desu.", hint: "Kyou, tenki, ii" },
+        { tr: "私はコーヒーを飲むのが好きです。", ja: "Watashi wa kohii wo nomu no ga suki desu.", hint: "Watashi, kohii, suki" },
+        { tr: "私の猫はソファで寝ています。", ja: "Watashi no neko wa sofa de nete imasu.", hint: "neko, sofa, nete" },
+        { tr: "私の家族はとても大切です。", ja: "Watashi no kazoku wa totemo taisetsu desu.", hint: "kazoku, taisetsu" },
+        { tr: "来年の夏にパリへ行きます。", ja: "Rainen no natsu ni Pari e ikimasu.", hint: "Rainen, natsu, Pari" }
+    ],
+    ko: [
+        { tr: "오늘 날씨가 아주 좋습니다.", ko: "Oneul nalssi-ga aju johseumnida.", hint: "Oneul, nalssi, joh" },
+        { tr: "나는 커피를 마시는 것을 좋아합니다.", ko: "Naneun keopi-reul masineun geoseul joahamnida.", hint: "keopi, masineun, joah" },
+        { tr: "내 고양이는 소파에서 자고 있습니다.", ko: "Nae goyang-i-neun sopea-eseo jago issseumnida.", hint: "goyang-i, sopea, jago" },
+        { tr: "내 가족은 매우 중요합니다.", ko: "Nae gajog-eun maeu jungyohamnida.", hint: "gajog, jungyo" },
+        { tr: "내년 여름에 파리에 갈 것입니다.", ko: "Naenyeon yeoreum-e Pari-e gal geos-ibnida.", hint: "Naenyeon, yeoreum, Pari" }
+    ],
+    zh: [
+        { tr: "今天天气很好。", zh: "Jīntiān tiānqì hěn hǎo.", hint: "Jīntiān, tiānqì, hǎo" },
+        { tr: "我喜欢喝咖啡。", zh: "Wǒ xǐhuān hē kāfēi.", hint: "Wǒ, xǐhuān, kāfēi" },
+        { tr: "我的猫在沙发上睡觉。", zh: "Wǒ de māo zài shāfā shàng shuìjiào.", hint: "māo, shāfā, shuìjiào" },
+        { tr: "我的家庭非常重要。", zh: "Wǒ de jiātíng fēicháng zhòngyào.", hint: "jiātíng, zhòngyào" },
+        { tr: "明年夏天我要去巴黎。", zh: "Míngnián xiàtiān wǒ yào qù Bālí.", hint: "Míngnián, xiàtiān, Bālí" }
+    ],
+    ru: [
+        { tr: "Сегодня очень хорошая погода.", ru: "Segodnya ochen' khoroshaya pogoda.", hint: "Segodnya, pogoda, khoroshaya" },
+        { tr: "Я люблю пить кофе.", ru: "Ya lyublyu pit' kofe.", hint: "lyublyu, pit', kofe" },
+        { tr: "Моя кошка спит на диване.", ru: "Moya koshka spit na divane.", hint: "koshka, spit, divane" },
+        { tr: "Моя семья очень важна.", ru: "Moya sem'ya ochen' vazhna.", hint: "sem'ya, vazhna" },
+        { tr: "Летом я поеду в Париж.", ru: "Letom ya poyedu v Parizh.", hint: "Letom, poyedu, Parizh" }
+    ],
+    tr: [
+        { tr: "Bugün hava çok güzel.", tr: "Bugün hava çok güzel.", hint: "Bugün, hava, güzel" },
+        { tr: "Ben kahve içmeyi seviyorum.", tr: "Ben kahve içmeyi seviyorum.", hint: "Ben, kahve, seviyorum" },
+        { tr: "Kedim koltukta uyuyor.", tr: "Kedim koltukta uyuyor.", hint: "Kedim, koltukta, uyuyor" },
+        { tr: "Ailem çok önemli.", tr: "Ailem çok önemli.", hint: "Ailem, önemli" },
+        { tr: "Gelecek yaz Paris'e gideceğim.", tr: "Gelecek yaz Paris'e gideceğim.", hint: "Gelecek, yaz, Paris" }
+    ],
+    ar: [
+        { tr: "الجو جميل جداً اليوم.", ar: "Al-jaww jamilun jiddan al-yawm.", hint: "al-jaww, jamil, al-yawm" },
+        { tr: "أحب شرب القهوة.", ar: "Uhibbu shurb al-qahwa.", hint: "uhibbu, shurb, al-qahwa" },
+        { tr: "قطتي نائمة على الأريكة.", ar: "Qittati na-imatun ala al-arika.", hint: "qittati, na-imatun, al-arika" },
+        { tr: "عائلتي مهمة جداً.", ar: "Usrati muhimmah jiddan.", hint: "usrati, muhimmah" },
+        { tr: "الصيف القادم سأسافر إلى باريس.", ar: "Al-sayf al-qadim sa-usafiru ila Baris.", hint: "al-sayf, sa-usafiru, Baris" }
+    ],
+    pt: [
+        { tr: "O tempo está muito bonito hoje.", pt: "O tempo está muito bonito hoje.", hint: "tempo, bonito, hoje" },
+        { tr: "Eu gosto de beber café.", pt: "Eu gosto de beber café.", hint: "gosto, beber, café" },
+        { tr: "O meu gato dorme no sofá.", pt: "O meu gato dorme no sofá.", hint: "gato, dorme, sofá" },
+        { tr: "A minha família é muito importante.", pt: "A minha família é muito importante.", hint: "família, importante" },
+        { tr: "No próximo verão vou para Paris.", pt: "No próximo verão vou para Paris.", hint: "próximo verão, vou, Paris" }
+    ]
+};
+
+const fillInBlank = {
+    en: [
+        { sentence: "The cat _____ on the mat.", options: ["sit", "sits", "sitting", "sat"], correct: 1 },
+        { sentence: "I _____ to the store yesterday.", options: ["go", "goes", "went", "going"], correct: 2 },
+        { sentence: "She is _____ than her brother.", options: ["tall", "taller", "tallest", "more tall"], correct: 1 },
+        { sentence: "They _____ playing football now.", options: ["is", "are", "was", "were"], correct: 1 },
+        { sentence: "If I _____ rich, I would travel.", options: ["am", "was", "were", "be"], correct: 2 }
+    ],
+    de: [
+        { sentence: "Die Katze _____ auf dem Sofa.", options: ["schlafen", "schläft", "schlief", "schlafend"], correct: 1 },
+        { sentence: "Ich _____ nach Berlin.", options: ["fahre", "fährst", "fahren", "fahrt"], correct: 0 },
+        { sentence: "Er hat ein Buch _____.", options: ["lesen", "liest", "gelesen", "lesend"], correct: 2 },
+        { sentence: "Wir _____ müde.", options: ["bin", "bist", "ist", "sind"], correct: 3 },
+        { sentence: "Das Wetter _____ schön.", options: ["ist", "sind", "war", "waren"], correct: 0 }
+    ],
+    fr: [
+        { sentence: "Le chat _____ sur le canapé.", options: ["dors", "dort", "dormir", "dormi"], correct: 1 },
+        { sentence: "Je _____ un livre.", options: ["lis", "lit", "lire", "lu"], correct: 0 },
+        { sentence: "Nous _____ à Paris.", options: ["allons", "allez", "vont", "va"], correct: 0 },
+        { sentence: "Il _____ très intelligent.", options: ["sont", "es", "est", "sommes"], correct: 2 },
+        { sentence: "Elle a _____ une pomme.", options: ["mange", "manger", "mangé", "mangeant"], correct: 2 }
+    ],
+    es: [
+        { sentence: "El gato _____ en el sofá.", options: ["duerme", "dormir", "durmió", "durmiendo"], correct: 0 },
+        { sentence: "Yo _____ a la escuela.", options: ["voy", "va", "vas", "van"], correct: 0 },
+        { sentence: "Ellos _____ muy felices.", options: ["es", "soy", "son", "está"], correct: 2 },
+        { sentence: "Ella ha _____ una manzana.", options: ["come", "comer", "comió", "comido"], correct: 3 },
+        { sentence: "Nosotros _____ en Madrid.", options: ["vivimos", "vive", "viven", "vivir"], correct: 0 }
+    ],
+    it: [
+        { sentence: "Il gatto _____ sul divano.", options: ["dorme", "dormire", "dormito", "dormendo"], correct: 0 },
+        { sentence: "Io _____ un libro.", options: ["leggo", "legge", "leggono", "leggere"], correct: 0 },
+        { sentence: "Loro _____ a Roma.", options: ["vivono", "vive", "viviamo", "vivere"], correct: 0 },
+        { sentence: "Lei è molto _____.", options: ["intelligente", "intelligenti", "intelligento", "intelligente"], correct: 0 },
+        { sentence: "Noi _____ mangiato.", options: ["abbiamo", "ha", "hai", "hanno"], correct: 0 }
+    ],
+    ja: [
+        { sentence: "Watashi wa gakkou _____ ikimasu.", options: ["ni", "wo", "ga", "de"], correct: 0 },
+        { sentence: "Kore wa hon _____.", options: ["desu", "da", "deshita", "janai"], correct: 0 },
+        { sentence: "Watashi wa kohii _____ nomimasu.", options: ["wo", "ga", "ni", "de"], correct: 0 },
+        { sentence: "Kyou wa tenki ga ii _____.", options: ["desu", "da", "deshita", "janai"], correct: 0 },
+        { sentence: "Watashi wa nihongo _____ hanashimasu.", options: ["wo", "ga", "de", "ni"], correct: 2 }
+    ],
+    ko: [
+        { sentence: "Na-neun hakgyo _____ ganda.", options: ["e", "ro", "eseo", "wa"], correct: 0 },
+        { sentence: "I-geoseun chaek _____.", options: ["imnida", "ida", "ieyo", "anida"], correct: 0 },
+        { sentence: "Na-neun keopi-reul _____ masinda.", options: ["ga", "eul", "i", "ro"], correct: 1 },
+        { sentence: "Oneul-eun nalssi-ga joh- _____.", options: ["seumnida", "da", "yo", "neyo"], correct: 2 },
+        { sentence: "Na-neun hangugeo-ro _____ malhanda.", options: ["ro", "eul", "wa", "i"], correct: 0 }
+    ],
+    zh: [
+        { sentence: "Wǒ shì xué_____.", options: ["shēng", "sheng", "xue", "sheng"], correct: 0 },
+        { sentence: "Tā zài jiā _____.", options: ["ma", "le", "ne", "ba"], correct: 0 },
+        { sentence: "Wǒ hěn _____.", options: ["hǎo", "hao", "hǎo", "hǎo"], correct: 0 },
+        { sentence: "Nǐ chī le _____.", options: ["ma", "le", "ne", "ba"], correct: 0 },
+        { sentence: "Zhè shì wǒ de _____.", options: ["shū", "shu", "shū", "shu"], correct: 0 }
+    ],
+    ru: [
+        { sentence: "Koshka _____ na divane.", options: ["spit", "spish", "spim", "spite"], correct: 0 },
+        { sentence: "Ya chitayu _____.", options: ["knigu", "kniga", "knige", "knigoy"], correct: 0 },
+        { sentence: "On ochen' _____.", options: ["umny", "umna", "umno", "umny"], correct: 0 },
+        { sentence: "My zhivyom v _____.", options: ["Moskve", "Moskva", "Moskvy", "Moskvoy"], correct: 0 },
+        { sentence: "Ona kupila _____.", options: ["yabloko", "yabloka", "yabloku", "yablokom"], correct: 0 }
+    ],
+    tr: [
+        { sentence: "Kedi koltukta _____.", options: ["uyur", "uyuyor", "uyudu", "uyuyacak"], correct: 1 },
+        { sentence: "Ben kahve _____.", options: ["içerim", "içiyorum", "içtim", "içeceğim"], correct: 1 },
+        { sentence: "O çok _____.", options: ["akıllı", "akıllıdır", "akıllıydı", "akıllıymış"], correct: 0 },
+        { sentence: "Biz İstanbul'da _____.", options: ["yaşarız", "yaşıyoruz", "yaşadık", "yaşayacağız"], correct: 1 },
+        { sentence: "Yarın okula _____.", options: ["giderim", "gidiyorum", "gittim", "gideceğim"], correct: 3 }
+    ],
+    ar: [
+        { sentence: "Al-qittu _____ ala al-sofa.", options: ["na-im", "na-imun", "na-iman", "na-ima"], correct: 1 },
+        { sentence: "Ana uhibbu _____ al-qahwa.", options: ["shurb", "shariba", "yashrab", "shurba"], correct: 0 },
+        { sentence: "Huwa _____ jiddan.", options: ["dhakiy", "dhakiyyun", "dhakiyan", "dhakiya"], correct: 1 },
+        { sentence: "Nahnu fi _____ al-Qahira.", options: ["madina", "madinati", "madinata", "madinatu"], correct: 1 },
+        { sentence: "Hiya sharibat _____.", options: ["al-ma'", "al-ma'a", "al-ma'u", "al-ma'i"], correct: 1 }
+    ],
+    pt: [
+        { sentence: "O gato _____ no sofá.", options: ["dorme", "dormir", "dormiu", "dormindo"], correct: 0 },
+        { sentence: "Eu _____ um livro.", options: ["leio", "lê", "lemos", "ler"], correct: 0 },
+        { sentence: "Eles _____ em Lisboa.", options: ["vivem", "vive", "vivemos", "viver"], correct: 0 },
+        { sentence: "Ela é muito _____.", options: ["inteligente", "inteligentes", "inteligente", "inteligente"], correct: 0 },
+        { sentence: "Nós _____ comido.", options: ["temos", "tem", "têm", "ter"], correct: 0 }
+    ]
+};
+
+// ==================== STATE ====================
+let currentLang = 'en';
+let currentCategory = 'all';
+let currentCardIndex = 0;
+let currentSpeakIndex = 0;
+let currentListenIndex = 0;
+let currentWriteIndex = 0;
+let currentFillIndex = 0;
+let speechSpeed = 1;
+let isRecording = false;
+let recognition = null;
+
+// ==================== STORAGE ====================
+function loadStats() {
+    const stats = JSON.parse(localStorage.getItem('linguaStats') || '{}');
+    return {
+        learnedWords: stats.learnedWords || {},
+        speakingCount: stats.speakingCount || 0,
+        writingScores: stats.writingScores || [],
+        listeningCount: stats.listeningCount || 0,
+        dailyProgress: stats.dailyProgress || 0,
+        lastDate: stats.lastDate || new Date().toDateString()
+    };
+}
+
+function saveStats(stats) {
+    localStorage.setItem('linguaStats', JSON.stringify(stats));
+}
+
+function updateStats(key, value) {
+    const stats = loadStats();
+    stats[key] = value;
+    saveStats(stats);
+    updateDashboard();
+}
+
+function updateDashboard() {
+    const stats = loadStats();
+    const learned = Object.keys(stats.learnedWords).length;
+    const total = getTotalWordCount();
+    
+    document.getElementById('learned-words').textContent = learned;
+    document.getElementById('total-words').textContent = total;
+    document.getElementById('word-progress').style.width = total > 0 ? (learned / total * 100) + '%' : '0%';
+    document.getElementById('speaking-count').textContent = stats.speakingCount;
+    
+    const avg = stats.writingScores.length > 0 
+        ? Math.round(stats.writingScores.reduce((a,b) => a+b, 0) / stats.writingScores.length) 
+        : 0;
+    document.getElementById('writing-score').textContent = avg + '%';
+    document.getElementById('writing-grade').textContent = avg + '%';
+    document.getElementById('listening-count').textContent = stats.listeningCount;
+    
+    // Daily progress
+    const today = new Date().toDateString();
+    if (stats.lastDate !== today) {
+        stats.dailyProgress = 0;
+        stats.lastDate = today;
+        saveStats(stats);
+    }
+    document.getElementById('daily-progress-text').textContent = `${stats.dailyProgress}/20`;
+    document.getElementById('daily-progress').style.width = (stats.dailyProgress / 20 * 100) + '%';
+}
+
+function getTotalWordCount() {
+    let count = 0;
+    Object.values(vocabularyData).forEach(lang => {
+        Object.values(lang).forEach(cat => count += cat.length);
+    });
+    return count;
+}
+
+function incrementDaily() {
+    const stats = loadStats();
+    const today = new Date().toDateString();
+    if (stats.lastDate !== today) {
+        stats.dailyProgress = 0;
+        stats.lastDate = today;
+    }
+    stats.dailyProgress = Math.min(20, stats.dailyProgress + 1);
+    saveStats(stats);
+    updateDashboard();
+}
+
+// ==================== NAVIGATION ====================
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    document.getElementById('page-' + pageId).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    event?.target?.classList?.add('active');
+    
+    // Update selectors
+    document.querySelectorAll('.language-selector').forEach(el => {
+        if (!el.dataset.initialized) {
+            renderLanguageSelector(el);
+            el.dataset.initialized = 'true';
+        }
+    });
+    
+    if (pageId === 'dashboard') updateDashboard();
+    if (pageId === 'vocabulary') renderCard();
+    if (pageId === 'grammar') renderGrammar();
+    if (pageId === 'listening') renderListening();
+    if (pageId === 'speaking') renderSpeaking();
+    if (pageId === 'writing') renderWriting();
+    
+    // Close mobile menu
+    document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleMenu() {
+    document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ==================== LANGUAGE SELECTOR ====================
+function renderLanguageSelector(container) {
+    container.innerHTML = '';
+    Object.entries(languages).forEach(([code, lang]) => {
+        const btn = document.createElement('button');
+        btn.className = 'lang-btn ' + (code === currentLang ? 'active' : '');
+        btn.textContent = `${lang.flag} ${lang.name}`;
+        btn.onclick = () => {
+            currentLang = code;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.language-selector').forEach(sel => {
+                Array.from(sel.children).forEach((child, idx) => {
+                    const keys = Object.keys(languages);
+                    child.classList.toggle('active', keys[idx] === code);
+                });
+            });
+            // Re-render current page
+            const activePage = document.querySelector('.page:not(.hidden)').id.replace('page-', '');
+            if (activePage === 'vocabulary') { currentCardIndex = 0; renderCard(); }
+            if (activePage === 'grammar') renderGrammar();
+            if (activePage === 'listening') { currentListenIndex = 0; renderListening(); }
+            if (activePage === 'speaking') { currentSpeakIndex = 0; renderSpeaking(); }
+            if (activePage === 'writing') { currentWriteIndex = 0; currentFillIndex = 0; renderWriting(); }
+        };
+        container.appendChild(btn);
+    });
+}
+
+// ==================== VOCABULARY ====================
+function getCurrentWords() {
+    const langData = vocabularyData[currentLang] || {};
+    if (currentCategory === 'all') {
+        const all = [];
+        Object.values(langData).forEach(cat => all.push(...cat));
+        return all;
+    }
+    return langData[currentCategory] || [];
+}
+
+function setCategory(cat) {
+    currentCategory = cat;
+    currentCardIndex = 0;
+    document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderCard();
+}
+
+function renderCard() {
+    const words = getCurrentWords();
+    if (words.length === 0) {
+        document.getElementById('card-word').textContent = 'Kelime yok';
+        return;
+    }
+    const word = words[currentCardIndex];
+    document.getElementById('card-word').textContent = word.word;
+    document.getElementById('card-phonetic').textContent = word.phonetic;
+    document.getElementById('card-meaning').textContent = word.meaning;
+    document.getElementById('card-example').textContent = `"${word.example}"`;
+    document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${words.length}`;
+    
+    document.getElementById('flashcard').classList.remove('flipped');
+}
+
+function flipCard() {
+    document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+    const words = getCurrentWords();
+    currentCardIndex = (currentCardIndex + 1) % words.length;
+    renderCard();
+}
+
+function prevCard() {
+    const words = getCurrentWords();
+    currentCardIndex = (currentCardIndex - 1 + words.length) % words.length;
+    renderCard();
+}
+
+function markLearned() {
+    const words = getCurrentWords();
+    if (words.length === 0) return;
+    const word = words[currentCardIndex];
+    const stats = loadStats();
+    stats.learnedWords[currentLang + '_' + word.word] = true;
+    saveStats(stats);
+    incrementDaily();
+    nextCard();
+}
+
+function markDifficult() {
+    nextCard();
+}
+
+function speakWord() {
+    const words = getCurrentWords();
+    if (words.length === 0) return;
+    const word = words[currentCardIndex];
+    speakTextCustom(word.word, currentLang);
+}
+
+function speakTextCustom(text, lang) {
+    if (!window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = languages[lang]?.tts || 'en-US';
+    utterance.rate = speechSpeed;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+}
+
+// ==================== GRAMMAR ====================
+function renderGrammar() {
+    const data = grammarData[currentLang];
+    const lang = languages[currentLang];
+    const container = document.getElementById('grammar-content');
+    
+    container.innerHTML = `
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">${lang.flag} ${lang.name} Alfabe & Temel Bilgiler</div>
+            <div class="grammar-content">
+                <p><strong>Alfabe:</strong> ${data.alphabet}</p>
+                <div class="info-box">
+                    <strong>Cümle Yapısı:</strong> ${data.sentenceStructure}
+                </div>
+            </div>
+        </div>
+        
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">Fiil Çekimi</div>
+            <div class="grammar-content">
+                <p>${data.verbConjugation}</p>
+                <div class="info-box">
+                    <strong>Zamanlar:</strong> ${data.tenses}
+                </div>
+            </div>
+        </div>
+        
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">İsim Durumları (Cases)</div>
+            <div class="grammar-content">
+                <p>${data.cases}</p>
+            </div>
+        </div>
+        
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">Zamirler</div>
+            <div class="grammar-content">
+                <p>${data.pronouns}</p>
+            </div>
+        </div>
+        
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">Makaleler (Articles)</div>
+            <div class="grammar-content">
+                <p>${data.articles}</p>
+            </div>
+        </div>
+        
+        <div class="grammar-section fade-in">
+            <div class="grammar-title">Hızlı Referans Tablosu</div>
+            <div class="grammar-content">
+                <table class="grammar-table">
+                    <tr>
+                        <th>Konu</th>
+                        <th>Açıklama</th>
+                    </tr>
+                    <tr><td>Cümle Yapısı</td><td>${data.sentenceStructure}</td></tr>
+                    <tr><td>Fiil Çekimi</td><td>${data.verbConjugation}</td></tr>
+                    <tr><td>Zamanlar</td><td>${data.tenses}</td></tr>
+                    <tr><td>Durumlar</td><td>${data.cases}</td></tr>
+                    <tr><td>Zamirler</td><td>${data.pronouns}</td></tr>
+                    <tr><td>Makaleler</td><td>${data.articles}</td></tr>
+                </table>
+            </div>
+        </div>
+    `;
+}
+
+// ==================== LISTENING ====================
+function renderListening() {
+    const texts = listeningTexts[currentLang] || listeningTexts['en'];
+    document.getElementById('listen-text').textContent = texts[currentListenIndex];
+    document.getElementById('listen-answer').value = '';
+    document.getElementById('listen-result').innerHTML = '';
+}
+
+function speakText() {
+    const texts = listeningTexts[currentLang] || listeningTexts['en'];
+    speakTextCustom(texts[currentListenIndex], currentLang);
+}
+
+function pauseText() {
+    if (window.speechSynthesis) window.speechSynthesis.pause();
+}
+
+function nextText() {
+    const texts = listeningTexts[currentLang] || listeningTexts['en'];
+    currentListenIndex = (currentListenIndex + 1) % texts.length;
+    renderListening();
+    speakText();
+}
+
+function setSpeed(speed) {
+    speechSpeed = speed;
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function showListenText() {
+    const texts = listeningTexts[currentLang] || listeningTexts['en'];
+    document.getElementById('listen-result').innerHTML = 
+        `<div class="info-box"><strong>Metin:</strong> ${texts[currentListenIndex]}</div>`;
+}
+
+function checkListening() {
+    const texts = listeningTexts[currentLang] || listeningTexts['en'];
+    const answer = document.getElementById('listen-answer').value.trim().toLowerCase();
+    const correct = texts[currentListenIndex].toLowerCase();
+    
+    // Simple similarity check
+    const similarity = calculateSimilarity(answer, correct);
+    const result = document.getElementById('listen-result');
+    
+    if (similarity > 80) {
+        result.innerHTML = `<div class="info-box" style="border-color: var(--success); background: rgba(34,197,94,0.1);">✅ Mükemmel! Çok doğru yazdınız.</div>`;
+        incrementDaily();
+        const stats = loadStats();
+        stats.listeningCount += 1;
+        saveStats(stats);
+    } else if (similarity > 50) {
+        result.innerHTML = `<div class="warning-box">⚠️ Güzel deneme! Birkaç küçük hata var. Benzerlik: %${Math.round(similarity)}</div>`;
+    } else {
+        result.innerHTML = `<div class="warning-box" style="border-color: var(--danger); background: rgba(239,68,68,0.1);">❌ Daha fazla pratik yapmalısınız. Benzerlik: %${Math.round(similarity)}</div>`;
+    }
+}
+
+function calculateSimilarity(a, b) {
+    if (!a || !b) return 0;
+    const longer = a.length > b.length ? a : b;
+    const shorter = a.length > b.length ? b : a;
+    if (longer.length === 0) return 100;
+    const distance = levenshteinDistance(longer, shorter);
+    return (longer.length - distance) / longer.length * 100;
+}
+
+function levenshteinDistance(a, b) {
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            if (b.charAt(i-1) === a.charAt(j-1)) {
+                matrix[i][j] = matrix[i-1][j-1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i-1][j-1] + 1,
+                    matrix[i][j-1] + 1,
+                    matrix[i-1][j] + 1
+                );
+            }
+        }
+    }
+    return matrix[b.length][a.length];
+}
+
+// ==================== SPEAKING ====================
+function renderSpeaking() {
+    const words = getCurrentWords();
+    if (words.length === 0) return;
+    const word = words[currentSpeakIndex];
+    document.getElementById('speak-target').textContent = word.word;
+    document.getElementById('speak-translation').textContent = word.meaning;
+    document.getElementById('speech-result').textContent = '';
+    document.getElementById('speech-confidence').textContent = '';
+    
+    // Check browser support
+    const support = document.getElementById('browser-support');
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        support.textContent = '⚠️ Tarayıcınız konuşma tanımayı desteklemiyor. Chrome/Edge kullanın.';
+    } else {
+        support.textContent = '✅ Tarayıcınız konuşma tanımayı destekliyor.';
+    }
+}
+
+function toggleRecording() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('Tarayıcınız konuşma tanımayı desteklemiyor. Chrome veya Edge kullanın.');
+        return;
+    }
+    
+    const btn = document.getElementById('mic-btn');
+    
+    if (isRecording) {
+        stopRecording();
+    } else {
+        startRecording();
+    }
+}
+
+function startRecording() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = languages[currentLang]?.code || 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    
+    const btn = document.getElementById('mic-btn');
+    btn.classList.add('recording');
+    isRecording = true;
+    
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const confidence = event.results[0][0].confidence;
+        checkSpeech(transcript, confidence);
+    };
+    
+    recognition.onerror = (event) => {
+        document.getElementById('speech-result').textContent = 'Hata: ' + event.error;
+        stopRecording();
+    };
+    
+    recognition.onend = () => {
+        stopRecording();
+    };
+    
+    recognition.start();
+}
+
+function stopRecording() {
+    const btn = document.getElementById('mic-btn');
+    btn.classList.remove('recording');
+    isRecording = false;
+    if (recognition) {
+        recognition.stop();
+        recognition = null;
+    }
+}
+
+function checkSpeech(transcript, confidence) {
+    const words = getCurrentWords();
+    const target = words[currentSpeakIndex].word.toLowerCase();
+    const spoken = transcript.toLowerCase().trim();
+    
+    const resultEl = document.getElementById('speech-result');
+    const confEl = document.getElementById('speech-confidence');
+    
+    if (spoken === target || spoken.includes(target)) {
+        resultEl.innerHTML = `<span style="color: var(--success); font-size: 24px;">✅ Doğru! "${transcript}"</span>`;
+        confEl.textContent = `Güven: %${Math.round(confidence * 100)}`;
+        incrementDaily();
+        const stats = loadStats();
+        stats.speakingCount += 1;
+        saveStats(stats);
+    } else {
+        resultEl.innerHTML = `<span style="color: var(--danger); font-size: 24px;">❌ "${transcript}"</span>`;
+        confEl.textContent = `Beklenen: "${words[currentSpeakIndex].word}"`;
+    }
+}
+
+function nextSpeak() {
+    const words = getCurrentWords();
+    currentSpeakIndex = (currentSpeakIndex + 1) % words.length;
+    renderSpeaking();
+}
+
+function prevSpeak() {
+    const words = getCurrentWords();
+    currentSpeakIndex = (currentSpeakIndex - 1 + words.length) % words.length;
+    renderSpeaking();
+}
+
+function markSpeakLearned() {
+    const words = getCurrentWords();
+    const stats = loadStats();
+    stats.learnedWords[currentLang + '_' + words[currentSpeakIndex].word] = true;
+    saveStats(stats);
+    nextSpeak();
+}
+
+// ==================== WRITING ====================
+function renderWriting() {
+    const exercises = writingExercises[currentLang] || writingExercises['en'];
+    const ex = exercises[currentWriteIndex];
+    document.getElementById('write-turkish').textContent = ex.tr;
+    document.getElementById('write-answer').value = '';
+    document.getElementById('write-result').innerHTML = '';
+    document.getElementById('write-hint').style.display = 'none';
+    document.getElementById('write-hint').textContent = 'İpucu: ' + ex.hint;
+    
+    // Render fill in blank
+    const fillData = fillInBlank[currentLang] || fillInBlank['en'];
+    const fill = fillData[currentFillIndex];
+    document.getElementById('fill-question').textContent = fill.sentence;
+    const optionsContainer = document.getElementById('fill-options');
+    optionsContainer.innerHTML = '';
+    fill.options.forEach((opt, idx) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-option';
+        div.textContent = opt;
+        div.onclick = () => checkFillAnswer(idx);
+        optionsContainer.appendChild(div);
+    });
+    document.getElementById('fill-result').innerHTML = '';
+}
+
+function checkWriting() {
+    const exercises = writingExercises[currentLang] || writingExercises['en'];
+    const ex = exercises[currentWriteIndex];
+    const answer = document.getElementById('write-answer').value.trim().toLowerCase();
+    const correct = ex[currentLang].toLowerCase();
+    
+    const similarity = calculateSimilarity(answer, correct);
+    const result = document.getElementById('write-result');
+    
+    const stats = loadStats();
+    stats.writingScores.push(similarity);
+    if (stats.writingScores.length > 10) stats.writingScores.shift();
+    saveStats(stats);
+    
+    if (similarity > 85) {
+        result.innerHTML = `<div class="info-box" style="border-color: var(--success);">✅ Mükemmel! Doğru çeviri.</div>`;
+        incrementDaily();
+    } else if (similarity > 60) {
+        result.innerHTML = `<div class="warning-box">⚠️ İyi! Küçük hatalar var. Benzerlik: %${Math.round(similarity)}<<br>Doğru: ${ex[currentLang]}</div>`;
+    } else {
+        result.innerHTML = `<div class="warning-box" style="border-color: var(--danger);">❌ Daha fazla pratik yapın. Benzerlik: %${Math.round(similarity)}<<br>Doğru: ${ex[currentLang]}</div>`;
+    }
+    updateDashboard();
+}
+
+function showHint() {
+    document.getElementById('write-hint').style.display = 'block';
+}
+
+function nextWriting() {
+    const exercises = writingExercises[currentLang] || writingExercises['en'];
+    currentWriteIndex = (currentWriteIndex + 1) % exercises.length;
+    const fillData = fillInBlank[currentLang] || fillInBlank['en'];
+    currentFillIndex = (currentFillIndex + 1) % fillData.length;
+    renderWriting();
+}
+
+function checkFillAnswer(selected) {
+    const fillData = fillInBlank[currentLang] || fillInBlank['en'];
+    const fill = fillData[currentFillIndex];
+    const options = document.querySelectorAll('.quiz-option');
+    
+    options.forEach((opt, idx) => {
+        opt.classList.remove('correct', 'wrong');
+        if (idx === fill.correct) opt.classList.add('correct');
+        else if (idx === selected) opt.classList.add('wrong');
+    });
+    
+    const result = document.getElementById('fill-result');
+    if (selected === fill.correct) {
+        result.innerHTML = `<div class="info-box" style="border-color: var(--success);">✅ Doğru! "${fill.options[fill.correct]}"</div>`;
+        incrementDaily();
+    } else {
+        result.innerHTML = `<div class="warning-box" style="border-color: var(--danger);">❌ Yanlış. Doğru cevap: "${fill.options[fill.correct]}"</div>`;
+    }
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+    renderLanguageSelector(document.getElementById('lang-selector'));
+    document.getElementById('lang-selector').dataset.initialized = 'true';
+    updateDashboard();
+    
+    // Init speech synthesis
+    if (!window.speechSynthesis) {
+        console.warn('Speech synthesis not supported');
+    }
+});
+</script>
+</body>
+</html>
